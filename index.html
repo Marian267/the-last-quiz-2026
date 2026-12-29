@@ -190,7 +190,7 @@ async function login() {
 
     const result = await api({
       action: "login",
-      access_code: code
+      code: code
     });
 
     if (!result.token) {
