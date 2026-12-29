@@ -5,6 +5,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>The Last Quiz of the Year 2026</title>
+
   <style>
     * { box-sizing: border-box; }
 
@@ -105,6 +106,43 @@
       margin-top: 15px;
       overflow-wrap: anywhere;
     }
+
+    .choice-option {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: #111;
+      border: 1px solid #444;
+      border-radius: 8px;
+      padding: 14px;
+      margin-top: 10px;
+      cursor: pointer;
+      font-size: 16px;
+    }
+
+    .choice-option input {
+      width: 20px;
+      height: 20px;
+      margin: 0;
+      flex-shrink: 0;
+      accent-color: white;
+    }
+
+    .choice-option:has(input:checked) {
+      border-color: white;
+      background: #292929;
+    }
+
+    .choice-option.disabled {
+      opacity: .5;
+      cursor: not-allowed;
+    }
+
+    .answer-hint {
+      color: #aaa;
+      font-size: 13px;
+      margin-top: 15px;
+    }
   </style>
 </head>
 
@@ -130,27 +168,30 @@
     </div>
 
     <div id="answerArea">
-      <textarea id="answer" placeholder="Deine Antwort ..."></textarea>
-      <button id="submitButton" onclick="submitAnswer()">Antwort abgeben</button>
+      <div id="answerInput"></div>
+      <button id="submitButton" onclick="submitAnswer()">
+        Antwort abgeben
+      </button>
     </div>
 
     <p id="quizMessage" class="status"></p>
     <p id="answerStatus" class="status"></p>
   </section>
 </main>
+
 <script>
 const SUPABASE_URL = "https://azdrffoiayeamfqcukju.supabase.co";
-
-// HIER DEINEN SUPABASE PUBLISHABLE KEY EINFÜGEN
 const SUPABASE_KEY = "sb_publishable_pDR1cQGpYIeUmqCetdZpcw_SV0Uo5yI";
-
 const API_URL = SUPABASE_URL + "/functions/v1/quiz-api";
 
 let playerToken = null;
 let playerNumber = null;
 let playerName = null;
+
 let currentRound = null;
 let currentQuestion = null;
+let currentQuestionType = null;
+let currentOptions = [];
 let alreadySubmitted = false;
 
 async function api(data) {
@@ -167,7 +208,9 @@ async function api(data) {
   const result = await response.json();
 
   if (!response.ok || result.success === false) {
-    throw new Error(result.error || result.message || "Anfrage fehlgeschlagen.");
+    throw new Error(
+      result.error || result.message || "Anfrage fehlgeschlagen."
+    );
   }
 
   return result;
@@ -213,6 +256,69 @@ async function login() {
   }
 }
 
+function createAnswerControl(type, options) {
+  const container = document.getElementById("answerInput");
+  container.replaceChildren();
+
+  if (type === "single_choice" || type === "multiple_choice") {
+    const multiple = type === "multiple_choice";
+
+    options.forEach((option, index) => {
+      const label = document.createElement("label");
+      label.className = "choice-option";
+
+      const input = document.createElement("input");
+      input.type = multiple ? "checkbox" : "radio";
+      input.name = "quizChoice";
+      input.value = option;
+
+      const text = document.createElement("span");
+      text.textContent = option;
+
+      label.appendChild(input);
+      label.appendChild(text);
+      container.appendChild(label);
+    });
+
+    const hint = document.createElement("p");
+    hint.className = "answer-hint";
+    hint.textContent = multiple
+      ? "Du kannst mehrere Antworten auswählen."
+      : "Bitte wähle eine Antwort aus.";
+
+    container.appendChild(hint);
+
+  } else if (type === "number") {
+    const input = document.createElement("input");
+    input.type = "number";
+    input.id = "answer";
+    input.placeholder = "Deine Zahl ...";
+    container.appendChild(input);
+
+  } else {
+    const textarea = document.createElement("textarea");
+    textarea.id = "answer";
+    textarea.placeholder = "Deine Antwort ...";
+    container.appendChild(textarea);
+  }
+}
+
+function setAnswerDisabled(disabled) {
+  const controls = document.querySelectorAll(
+    "#answerInput input, #answerInput textarea"
+  );
+
+  controls.forEach(control => {
+    control.disabled = disabled;
+  });
+
+  document.querySelectorAll(".choice-option").forEach(label => {
+    label.classList.toggle("disabled", disabled);
+  });
+
+  document.getElementById("submitButton").disabled = disabled;
+}
+
 async function refreshQuestion() {
   try {
     const result = await api({
@@ -220,38 +326,49 @@ async function refreshQuestion() {
       token: playerToken
     });
 
-    const state = result.state || result.quiz_state || result.data || result;
+    const newRound = result.round_number;
+    const newQuestion = result.question_number;
 
-    if (state.round_number === undefined) {
+    if (newRound === undefined || newQuestion === undefined) {
       throw new Error("Der aktuelle Quizstatus konnte nicht gelesen werden.");
     }
 
-    const newRound = state.round_number;
-    const newQuestion = state.question_number;
+    const newType = result.question_type || "text";
+    const newOptions = Array.isArray(result.options)
+      ? result.options
+      : [];
 
-    if (newRound !== currentRound || newQuestion !== currentQuestion) {
+    const questionChanged =
+      newRound !== currentRound ||
+      newQuestion !== currentQuestion;
+
+    if (questionChanged) {
       currentRound = newRound;
       currentQuestion = newQuestion;
       alreadySubmitted = false;
 
-      document.getElementById("answer").value = "";
-      document.getElementById("answerArea").classList.remove("hidden");
       document.getElementById("quizMessage").textContent = "";
+      createAnswerControl(newType, newOptions);
+
+    } else if (
+      newType !== currentQuestionType ||
+      JSON.stringify(newOptions) !== JSON.stringify(currentOptions)
+    ) {
+      createAnswerControl(newType, newOptions);
     }
+
+    currentQuestionType = newType;
+    currentOptions = newOptions;
 
     document.getElementById("roundInfo").textContent =
       "RUNDE " + currentRound + " · FRAGE " + currentQuestion;
 
     document.getElementById("questionText").textContent =
-      state.question_text || "Die nächste Frage kommt gleich!";
+      result.question_text || "Die nächste Frage kommt gleich!";
 
-    const accepting = !!state.accepting_answers;
+    const accepting = !!result.accepting_answers;
 
-    document.getElementById("answer").disabled =
-      !accepting || alreadySubmitted;
-
-    document.getElementById("submitButton").disabled =
-      !accepting || alreadySubmitted;
+    setAnswerDisabled(!accepting || alreadySubmitted);
 
     document.getElementById("answerStatus").textContent =
       alreadySubmitted
@@ -266,13 +383,48 @@ async function refreshQuestion() {
   }
 }
 
+function getAnswer() {
+  if (
+    currentQuestionType === "single_choice" ||
+    currentQuestionType === "multiple_choice"
+  ) {
+    const selected = Array.from(
+      document.querySelectorAll(
+        '#answerInput input:checked'
+      )
+    ).map(input => input.value);
+
+    if (selected.length === 0) {
+      throw new Error("Bitte wähle zuerst eine Antwort aus.");
+    }
+
+    if (currentQuestionType === "single_choice") {
+      return selected[0];
+    }
+
+    return JSON.stringify(selected);
+  }
+
+  const input = document.getElementById("answer");
+  const answer = input ? input.value.trim() : "";
+
+  if (!answer) {
+    throw new Error("Bitte gib zuerst eine Antwort ein.");
+  }
+
+  return answer;
+}
+
 async function submitAnswer() {
-  const answer = document.getElementById("answer").value.trim();
   const button = document.getElementById("submitButton");
   const message = document.getElementById("quizMessage");
 
-  if (!answer) {
-    message.textContent = "Bitte gib zuerst eine Antwort ein.";
+  let answer;
+
+  try {
+    answer = getAnswer();
+  } catch (error) {
+    message.textContent = error.message;
     return;
   }
 
@@ -287,20 +439,31 @@ async function submitAnswer() {
     });
 
     alreadySubmitted = true;
-    document.getElementById("answer").disabled = true;
-    document.getElementById("answerArea").classList.add("hidden");
-    message.textContent = "Deine Antwort wurde erfolgreich gespeichert.";
+    setAnswerDisabled(true);
+
+    message.textContent =
+      "Deine Antwort wurde erfolgreich gespeichert.";
+
     document.getElementById("answerStatus").textContent =
       "Du hast deine Antwort abgegeben.";
 
   } catch (error) {
     message.textContent = "Fehler: " + error.message;
-    button.disabled = false;
+
+    const accepting =
+      document.getElementById("answerStatus").textContent.includes(
+        "geöffnet"
+      );
+
+    button.disabled = !accepting;
   }
 }
-  // Kandidatenseite alle 3 Sekunden aktualisieren
+
+// Kandidatenseite alle 3 Sekunden aktualisieren
 setInterval(() => {
-  if (playerToken) refreshQuestion();
+  if (playerToken) {
+    refreshQuestion();
+  }
 }, 3000);
 </script>
 </body>
