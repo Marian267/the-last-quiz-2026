@@ -1,1 +1,257 @@
 
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>The Last Quiz of the Year 2026</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: #101010;
+      color: white;
+      font-family: Arial, sans-serif;
+      display: flex;
+      justify-content: center;
+      padding: 28px 16px;
+    }
+    main { width: 100%; max-width: 440px; }
+    header {
+      text-align: center;
+      padding: 25px 0 30px;
+      border-bottom: 1px solid #444;
+      margin-bottom: 28px;
+    }
+    .small { letter-spacing: 5px; font-size: 11px; color: #aaa; }
+    h1 { font-size: 32px; margin: 12px 0 5px; letter-spacing: 2px; }
+    header p { color: #aaa; font-size: 13px; }
+    .panel {
+      background: #1d1d1d;
+      border: 1px solid #383838;
+      border-radius: 14px;
+      padding: 23px;
+    }
+    h2 { font-size: 22px; margin-top: 0; }
+    label { display: block; color: #bbb; font-size: 13px; margin: 16px 0 8px; }
+    input {
+      width: 100%;
+      padding: 15px;
+      border: 1px solid #555;
+      border-radius: 8px;
+      background: #111;
+      color: white;
+      font-size: 17px;
+    }
+    button {
+      width: 100%;
+      padding: 15px;
+      margin-top: 16px;
+      border: 0;
+      border-radius: 8px;
+      background: white;
+      color: black;
+      font-weight: bold;
+      font-size: 15px;
+      cursor: pointer;
+    }
+    button:disabled { opacity: .4; cursor: not-allowed; }
+    .hidden { display: none; }
+    .status { color: #bbb; font-size: 13px; margin-top: 15px; }
+    .question { font-size: 23px; line-height: 1.4; margin: 22px 0; }
+    .meta { color: #aaa; font-size: 12px; letter-spacing: 1px; }
+    .message { margin-top: 16px; font-size: 14px; line-height: 1.5; }
+    .success { color: #8be0a0; }
+    .error { color: #ff8585; }
+    .logout {
+      background: transparent;
+      color: #aaa;
+      border: 1px solid #555;
+      margin-top: 12px;
+    }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="small">DAS GROSSE SILVESTERQUIZ</div>
+    <h1>THE LAST QUIZ</h1>
+    <div class="small">OF THE YEAR 2026</div>
+    <p>Willkommen zum Quiz des Jahreswechsels</p>
+  </header>
+
+  <section id="login" class="panel">
+    <h2>Willkommen!</h2>
+    <p class="status">Melde dich mit deinem persönlichen Zugangscode an.</p>
+    <label for="code">DEIN ZUGANGSCODE</label>
+    <input id="code" type="text" placeholder="Zugangscode eingeben"
+           autocomplete="off">
+    <button id="loginButton" onclick="login()">Anmelden</button>
+    <div id="loginMessage" class="message"></div>
+  </section>
+
+  <section id="quiz" class="panel hidden">
+    <div class="meta">KANDIDAT</div>
+    <h2 id="playerName"></h2>
+    <div class="meta" id="roundInfo"></div>
+    <div class="question" id="questionText"></div>
+
+    <div id="answerArea">
+      <label for="answer">DEINE ANTWORT</label>
+      <input id="answer" type="text" maxlength="2000"
+             placeholder="Antwort eingeben">
+      <button id="submitButton" onclick="submitAnswer()">
+        Antwort abgeben
+      </button>
+    </div>
+
+    <div id="quizMessage" class="message"></div>
+    <div id="quizStatus" class="status"></div>
+    <button class="logout" onclick="logout()">Abmelden</button>
+  </section>
+</main>
+
+<script>
+const SUPABASE_URL = "https://azdrffoiayeamfqcukju.supabase.co";
+const SUPABASE_KEY = "sb_publishable_pDR1cQGpYIeUmqCetdZpcw_SV0Uo5yI";
+
+const API_URL = SUPABASE_URL + "/functions/v1/quiz-api";
+
+let token = sessionStorage.getItem("quiz_token");
+let currentQuestion = "";
+let pollTimer = null;
+
+async function api(data) {
+  const response = await fetch(API_URL, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "apikey": SUPABASE_KEY,
+      "Authorization": "Bearer " + SUPABASE_KEY
+    },
+    body: JSON.stringify(data)
+  });
+
+  const result = await response.json();
+  if (!response.ok) throw new Error(result.error || "Ein Fehler ist aufgetreten.");
+  return result;
+}
+
+function showMessage(id, message, type) {
+  const element = document.getElementById(id);
+  element.textContent = message;
+  element.className = "message " + (type || "");
+}
+
+async function login() {
+  const code = document.getElementById("code").value.trim();
+  if (!code) {
+    showMessage("loginMessage", "Bitte gib deinen Zugangscode ein.", "error");
+    return;
+  }
+
+  const button = document.getElementById("loginButton");
+  button.disabled = true;
+  showMessage("loginMessage", "Anmeldung läuft ...");
+
+  try {
+    const result = await api({ action: "login", code });
+    token = result.token;
+    sessionStorage.setItem("quiz_token", token);
+    document.getElementById("playerName").textContent = result.player_name;
+    document.getElementById("login").classList.add("hidden");
+    document.getElementById("quiz").classList.remove("hidden");
+    await refreshQuestion();
+    pollTimer = setInterval(refreshQuestion, 4000);
+  } catch (error) {
+    showMessage("loginMessage", error.message, "error");
+  } finally {
+    button.disabled = false;
+  }
+}
+
+async function refreshQuestion() {
+  if (!token) return;
+
+  try {
+    const result = await api({ action: "get_question", token });
+    const newQuestion = result.round_number + "-" + result.question_number;
+
+    if (newQuestion !== currentQuestion) {
+      currentQuestion = newQuestion;
+      document.getElementById("answer").value = "";
+      showMessage("quizMessage", "");
+    }
+
+    document.getElementById("playerName").textContent =
+      "Kandidat " + result.player_number;
+    document.getElementById("roundInfo").textContent =
+      "RUNDE " + result.round_number + " · FRAGE " + result.question_number;
+    document.getElementById("questionText").textContent =
+      result.question_text;
+
+    const area = document.getElementById("answerArea");
+    const button = document.getElementById("submitButton");
+
+    area.style.display = result.accepting_answers ? "block" : "none";
+    button.disabled = false;
+
+    document.getElementById("quizStatus").textContent =
+      result.accepting_answers
+        ? "Die Antwortabgabe ist geöffnet."
+        : "Bitte warte, bis die Quizleitung die Antwortabgabe öffnet.";
+  } catch (error) {
+    if (error.message.includes("erneut anmelden")) logout();
+    else document.getElementById("quizStatus").textContent = error.message;
+  }
+}
+
+async function submitAnswer() {
+  const answer = document.getElementById("answer").value.trim();
+  if (!answer) {
+    showMessage("quizMessage", "Bitte gib zuerst eine Antwort ein.", "error");
+    return;
+  }
+
+  const button = document.getElementById("submitButton");
+  button.disabled = true;
+
+  try {
+    const result = await api({ action: "submit", token, answer });
+    showMessage("quizMessage", result.message, "success");
+  } catch (error) {
+    showMessage("quizMessage", error.message, "error");
+  } finally {
+    button.disabled = false;
+  }
+}
+
+function logout() {
+  sessionStorage.removeItem("quiz_token");
+  token = null;
+  if (pollTimer) clearInterval(pollTimer);
+  document.getElementById("quiz").classList.add("hidden");
+  document.getElementById("login").classList.remove("hidden");
+  document.getElementById("code").value = "";
+}
+
+if (token) {
+  api({ action: "get_question", token })
+    .then(async result => {
+      document.getElementById("playerName").textContent =
+        "Kandidat " + result.player_number;
+      document.getElementById("login").classList.add("hidden");
+      document.getElementById("quiz").classList.remove("hidden");
+      await refreshQuestion();
+      pollTimer = setInterval(refreshQuestion, 4000);
+    })
+    .catch(() => {
+      sessionStorage.removeItem("quiz_token");
+      token = null;
+    });
+}
+</script>
+</body>
+</html>
+
