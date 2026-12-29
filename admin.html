@@ -19,6 +19,7 @@
     }
 
     main { max-width: 900px; margin: auto; }
+
     h1 { font-size: 26px; letter-spacing: 1px; }
     h2 { font-size: 18px; margin-top: 0; }
 
@@ -54,9 +55,16 @@
       cursor: pointer;
     }
 
-    button.secondary { background: #333; color: white; }
-    button.danger { background: #8c2929; color: white; }
-    button.reveal { background: #e6b84a; color: #111; }
+    button.secondary {
+      background: #333;
+      color: white;
+    }
+
+    button.danger {
+      background: #8c2929;
+      color: white;
+    }
+
     button:disabled { opacity: .5; cursor: wait; }
 
     .status { color: #bbb; margin-top: 10px; }
@@ -79,9 +87,19 @@
       margin: 10px 0;
     }
 
-    .question-item.active { border-color: #62df8a; }
-    .question-item p { color: #bbb; margin-bottom: 5px; }
-    .question-item button { margin-top: 8px; }
+    .question-item.active {
+      border-color: #62df8a;
+    }
+
+    .question-item p {
+      color: #bbb;
+      margin-bottom: 5px;
+    }
+
+    .question-item button {
+      margin-top: 8px;
+    }
+
     .hidden { display: none; }
 
     .grid {
@@ -90,11 +108,94 @@
       gap: 12px;
     }
 
-    .small { font-size: 13px; color: #aaa; }
+    .small {
+      font-size: 13px;
+      color: #aaa;
+    }
+
+    .candidate-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto auto;
+      align-items: center;
+      gap: 10px;
+      background: #292929;
+      border: 1px solid #444;
+      border-radius: 9px;
+      padding: 12px;
+      margin: 8px 0;
+    }
+
+    .candidate-name { font-weight: bold; }
+
+    .candidate-answer {
+      color: #ddd;
+      overflow-wrap: anywhere;
+      margin-top: 5px;
+    }
+
+    .candidate-actions {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .candidate-actions button,
+    .score-actions button {
+      width: auto;
+      min-width: 48px;
+      margin: 0;
+      padding: 9px 13px;
+    }
+
+    .score-value {
+      color: #e8c66a;
+      font-size: 20px;
+      font-weight: bold;
+      min-width: 55px;
+      text-align: center;
+    }
+
+    .score-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .score-actions .minus {
+      background: #8c2929;
+      color: white;
+    }
+
+    .score-actions .plus {
+      background: #d6ad4f;
+      color: #111;
+    }
+
+    .answer-count {
+      font-size: 17px;
+      font-weight: bold;
+      color: #e8c66a;
+    }
+
+    .missing { color: #ff9999; }
+
+    .reveal-button {
+      background: #d6ad4f;
+      color: #111;
+    }
+
+    .hide-reveal {
+      background: #333;
+      color: white;
+    }
 
     @media(max-width: 600px) {
       body { padding: 14px; }
       .grid { grid-template-columns: 1fr; }
+      .candidate-row { grid-template-columns: 1fr; }
+      .candidate-actions { justify-content: flex-start; }
+      .score-actions { justify-content: flex-start; }
     }
   </style>
 </head>
@@ -105,34 +206,57 @@
   <h1>THE LAST QUIZ OF THE YEAR</h1>
   <p>Quizmaster-Bereich · 2026</p>
 
+  <!-- LOGIN -->
+
   <section id="loginCard" class="card">
     <h2>Quizmaster-Login</h2>
+
     <input id="email" type="email" placeholder="E-Mail-Adresse">
     <input id="password" type="password" placeholder="Passwort">
+
     <button id="loginButton" onclick="login()">Anmelden</button>
+
     <p id="loginStatus" class="status"></p>
   </section>
 
   <section id="adminArea" class="hidden">
 
+    <!-- AKTUELLER STATUS -->
+
     <div class="card">
       <h2>Aktueller Quizstatus</h2>
+
       <p id="currentStatus">Wird geladen ...</p>
-      <button class="secondary" onclick="loadState()">Status aktualisieren</button>
+
+      <button class="secondary" onclick="loadState()">
+        Status aktualisieren
+      </button>
     </div>
+
+    <!-- FRAGENKATALOG -->
 
     <div class="card">
       <h2>Fragenkatalog</h2>
+
       <p class="small">
         Hier findest du alle gespeicherten Quizfragen.
         Du kannst Fragen auswählen, bearbeiten oder aktivieren.
       </p>
-      <button class="secondary" onclick="loadQuestions()">Fragenkatalog aktualisieren</button>
-      <div id="questionsList" class="status">Fragen werden geladen ...</div>
+
+      <button class="secondary" onclick="loadQuestions()">
+        Fragenkatalog aktualisieren
+      </button>
+
+      <div id="questionsList" class="status">
+        Fragen werden geladen ...
+      </div>
     </div>
+
+    <!-- FRAGE ERSTELLEN -->
 
     <div class="card">
       <h2 id="editorTitle">Neue Frage erstellen</h2>
+
       <input type="hidden" id="editingId">
 
       <div class="grid">
@@ -140,6 +264,7 @@
           Runde
           <input id="roundNumber" type="number" min="1" value="1">
         </label>
+
         <label>
           Fragennummer
           <input id="questionNumber" type="number" min="1" value="1">
@@ -148,7 +273,8 @@
 
       <label>
         Fragetext
-        <textarea id="questionText" placeholder="Hier die Frage eingeben ..."></textarea>
+        <textarea id="questionText"
+          placeholder="Hier die Frage eingeben ..."></textarea>
       </label>
 
       <label>
@@ -164,55 +290,108 @@
       <div id="optionsArea" class="hidden">
         <label>
           Antwortmöglichkeiten
-          <textarea id="options" placeholder="Eine Antwort pro Zeile"></textarea>
+          <textarea id="options"
+            placeholder="Eine Antwort pro Zeile&#10;Paris&#10;Madrid&#10;Rom&#10;Berlin"></textarea>
         </label>
       </div>
 
       <label>
         Richtige Antwort(en)
-        <textarea id="correctAnswers" placeholder="Eine richtige Antwort pro Zeile"></textarea>
+        <textarea id="correctAnswers"
+          placeholder="Eine richtige Antwort pro Zeile"></textarea>
       </label>
 
       <p class="small">
-        Bei Single Choice und Multiple Choice müssen die richtigen Antworten
-        genauso geschrieben werden wie die Antwortmöglichkeiten.
+        Bei Single Choice und Multiple Choice müssen die richtigen
+        Antworten genauso geschrieben werden wie die Antwortmöglichkeiten.
+        Bei Freitext- und Zahlenfragen kannst du die Lösung ebenfalls
+        hinterlegen.
       </p>
 
-      <button onclick="saveQuestion()">Frage speichern</button>
-      <button class="secondary" onclick="resetEditor()">Neue Frage beginnen</button>
+      <button onclick="saveQuestion()">
+        Frage speichern
+      </button>
+
+      <button class="secondary" onclick="resetEditor()">
+        Neue Frage beginnen
+      </button>
+
       <p id="questionSaveStatus" class="status"></p>
     </div>
 
+    <!-- AKTUELLE FRAGE AKTIVIEREN -->
+
     <div class="card">
       <h2>Frage für Kandidaten aktivieren</h2>
+
       <p class="small">
         Wähle eine gespeicherte Frage aus dem Fragenkatalog.
-        Beim Aktivieren wird die bisherige Antwortabgabe geschlossen.
+        Beim Aktivieren wird die neue Frage direkt für die Kandidaten
+        freigegeben.
       </p>
-      <button onclick="activateQuestion()">Ausgewählte Frage aktivieren</button>
+
+      <button onclick="activateQuestion()">
+        Ausgewählte Frage aktivieren
+      </button>
+
       <p id="activateStatus" class="status"></p>
     </div>
 
+    <!-- ANTWORTEN FREIGEBEN -->
+
     <div class="card">
       <h2>Antworten freigeben</h2>
+
       <p id="answerStatus">Status wird geladen ...</p>
-      <button id="toggleButton" onclick="toggleAnswers()">Antwortabgabe öffnen</button>
+
+      <button id="toggleButton" onclick="toggleAnswers()">
+        Antwortabgabe öffnen
+      </button>
     </div>
+
+    <!-- PUNKTEVERGABE -->
+
+    <div class="card">
+      <h2>Manuelle Punktevergabe</h2>
+
+      <p class="small">
+        Mit +1 und −1 kannst du die Punktestände jederzeit manuell anpassen.
+        Die Punkte bleiben beim Wechsel der Frage erhalten und werden
+        auf der Show-Seite angezeigt.
+      </p>
+
+      <div id="scoreList" class="status">
+        Punktestände werden geladen ...
+      </div>
+    </div>
+
+    <!-- ANTWORTEN -->
 
     <div class="card">
       <h2>Eingegangene Antworten</h2>
-      <p class="small">
-        Mit „Auf Beamer aufdecken“ wird jeweils diese Antwort auf der Show-Seite angezeigt.
+
+      <p id="answerCount" class="answer-count">0 / 8 Antworten</p>
+
+      <p id="missingPlayers" class="small missing">
+        Noch keine Antworten eingegangen.
       </p>
 
-      <button class="secondary" onclick="loadAnswers()">Antworten aktualisieren</button>
-      <button class="danger" onclick="hideRevealedAnswer()">Aufgedeckte Antwort ausblenden</button>
+      <button class="secondary hide-reveal" onclick="hideRevealedAnswer()">
+        Aufgedeckte Antwort auf der Show ausblenden
+      </button>
 
-      <p id="revealStatus" class="status"></p>
-      <div id="answersList" class="status">Noch nicht geladen.</div>
+      <button class="secondary" onclick="loadAnswers()">
+        Antworten aktualisieren
+      </button>
+
+      <div id="answersList" class="status">
+        Noch nicht geladen.
+      </div>
     </div>
 
-    <button class="secondary" onclick="logout()">Abmelden</button>
+    <button class="secondary" onclick="logout()">
+      Abmelden
+    </button>
 
   </section>
 </main>
@@ -231,6 +410,21 @@ let adminToken = null;
 let acceptingAnswers = false;
 let questions = [];
 let selectedQuestion = null;
+let pollTimer = null;
+let currentRound = 1;
+let currentQuestion = 1;
+let scoreBusy = false;
+
+const PLAYER_NAMES = {
+  1: "Franziska",
+  2: "Sebastian",
+  3: "Nils",
+  4: "Emma",
+  5: "Jarod",
+  6: "Jasmin",
+  7: "Jan",
+  8: "Horst"
+};
 
 async function api(data) {
   const response = await fetch(API_URL, {
@@ -249,11 +443,15 @@ async function api(data) {
   const result = await response.json();
 
   if (!response.ok || result.success === false) {
-    throw new Error(result.error || result.message || "Anfrage fehlgeschlagen.");
+    throw new Error(
+      result.error || result.message || "Anfrage fehlgeschlagen."
+    );
   }
 
   return result;
 }
+
+// LOGIN
 
 async function login() {
   const button = document.getElementById("loginButton");
@@ -271,6 +469,7 @@ async function login() {
     if (error) throw error;
 
     adminToken = data.session.access_token;
+
     await loadState();
 
     document.getElementById("loginCard").classList.add("hidden");
@@ -278,6 +477,9 @@ async function login() {
 
     await loadQuestions();
     await loadAnswers();
+    await loadScores();
+
+    startPolling();
 
   } catch (error) {
     status.textContent = "Fehler: " + error.message;
@@ -287,22 +489,33 @@ async function login() {
   }
 }
 
-async function loadState() {
+// STATUS LADEN
+
+async function loadState(syncEditor = true) {
   const result = await api({ action: "admin_state" });
   const state = result.state || result.quiz_state || result.data;
 
   if (!state) throw new Error("Quizstatus fehlt.");
 
-  document.getElementById("roundNumber").value = state.round_number;
-  document.getElementById("questionNumber").value = state.question_number;
-  document.getElementById("questionText").value = state.question_text || "";
+  currentRound = Number(state.round_number);
+  currentQuestion = Number(state.question_number);
+
+  if (syncEditor) {
+    document.getElementById("roundNumber").value = state.round_number;
+    document.getElementById("questionNumber").value = state.question_number;
+    document.getElementById("questionText").value = state.question_text || "";
+  }
 
   acceptingAnswers = !!state.accepting_answers;
+
   updateAnswerStatus();
 
   document.getElementById("currentStatus").textContent =
-    "Runde " + state.round_number + " · Frage " + state.question_number;
+    "Runde " + state.round_number +
+    " · Frage " + state.question_number;
 }
+
+// FRAGENTYP-FELDER
 
 function updateQuestionFields() {
   const type = document.getElementById("questionType").value;
@@ -312,6 +525,8 @@ function updateQuestionFields() {
     type !== "single_choice" && type !== "multiple_choice"
   );
 }
+
+// EDITOR ZURÜCKSETZEN
 
 function resetEditor() {
   selectedQuestion = null;
@@ -329,8 +544,11 @@ function resetEditor() {
   updateQuestionFields();
 }
 
+// FRAGE SPEICHERN
+
 async function saveQuestion() {
   const status = document.getElementById("questionSaveStatus");
+
   status.textContent = "Frage wird gespeichert ...";
 
   const round = Number(document.getElementById("roundNumber").value);
@@ -339,34 +557,50 @@ async function saveQuestion() {
   const type = document.getElementById("questionType").value;
 
   const options = document.getElementById("options").value
-    .split("\n").map(x => x.trim()).filter(Boolean);
+    .split("\n")
+    .map(x => x.trim())
+    .filter(Boolean);
 
   const correctAnswers = document.getElementById("correctAnswers").value
-    .split("\n").map(x => x.trim()).filter(Boolean);
+    .split("\n")
+    .map(x => x.trim())
+    .filter(Boolean);
 
   if (!Number.isInteger(round) || round < 1 ||
-      !Number.isInteger(number) || number < 1 || !questionText) {
+      !Number.isInteger(number) || number < 1 ||
+      !questionText) {
     status.textContent = "Bitte Runde, Fragennummer und Fragetext ausfüllen.";
     return;
   }
 
-  if ((type === "single_choice" || type === "multiple_choice") && options.length < 2) {
+  if (
+    (type === "single_choice" || type === "multiple_choice") &&
+    options.length < 2
+  ) {
     status.textContent = "Bitte mindestens zwei Antwortmöglichkeiten eingeben.";
     return;
   }
 
-  if ((type === "single_choice" || type === "multiple_choice") && correctAnswers.length < 1) {
+  if (
+    (type === "single_choice" || type === "multiple_choice") &&
+    correctAnswers.length < 1
+  ) {
     status.textContent = "Bitte mindestens eine richtige Antwort hinterlegen.";
     return;
   }
 
-  if (type === "single_choice" && correctAnswers.length !== 1) {
+  if (
+    type === "single_choice" &&
+    correctAnswers.length !== 1
+  ) {
     status.textContent = "Bei Single Choice ist genau eine richtige Antwort erlaubt.";
     return;
   }
 
-  if (correctAnswers.some(answer => !options.includes(answer)) &&
-      (type === "single_choice" || type === "multiple_choice")) {
+  if (
+    correctAnswers.some(answer => !options.includes(answer)) &&
+    (type === "single_choice" || type === "multiple_choice")
+  ) {
     status.textContent = "Die richtige Antwort muss exakt einer Antwortmöglichkeit entsprechen.";
     return;
   }
@@ -376,7 +610,7 @@ async function saveQuestion() {
     question_number: number,
     question_text: questionText,
     question_type: type,
-    options,
+    options: options,
     correct_answers: correctAnswers
   };
 
@@ -395,6 +629,7 @@ async function saveQuestion() {
     }
 
     status.textContent = "Frage erfolgreich gespeichert.";
+
     resetEditor();
     await loadQuestions();
 
@@ -403,13 +638,20 @@ async function saveQuestion() {
   }
 }
 
+// FRAGENKATALOG LADEN
+
 async function loadQuestions() {
   const list = document.getElementById("questionsList");
+
   list.textContent = "Fragen werden geladen ...";
 
   try {
-    const result = await api({ action: "admin_questions_list" });
+    const result = await api({
+      action: "admin_questions_list"
+    });
+
     questions = result.questions || [];
+
     list.innerHTML = "";
 
     if (!questions.length) {
@@ -422,19 +664,22 @@ async function loadQuestions() {
       item.className = "question-item";
 
       const title = document.createElement("strong");
-      title.textContent = "Runde " + question.round_number +
+      title.textContent =
+        "Runde " + question.round_number +
         " · Frage " + question.question_number;
 
       const text = document.createElement("p");
       text.textContent = question.question_text;
 
       const type = document.createElement("p");
+
       const types = {
         text: "Freitextfrage",
         single_choice: "Single Choice",
         multiple_choice: "Multiple Choice",
         number: "Zahlenfrage"
       };
+
       type.textContent = "Typ: " + (types[question.question_type] || question.question_type);
 
       const editButton = document.createElement("button");
@@ -454,7 +699,13 @@ async function loadQuestions() {
       deleteButton.textContent = "Frage löschen";
       deleteButton.onclick = () => deleteQuestion(question.id);
 
-      item.append(title, text, type, editButton, activateButton, deleteButton);
+      item.appendChild(title);
+      item.appendChild(text);
+      item.appendChild(type);
+      item.appendChild(editButton);
+      item.appendChild(activateButton);
+      item.appendChild(deleteButton);
+
       list.appendChild(item);
     });
 
@@ -463,18 +714,36 @@ async function loadQuestions() {
   }
 }
 
+// FRAGE AUSWÄHLEN
+
 function selectQuestion(id) {
   selectedQuestion = questions.find(q => q.id === id);
+
   if (!selectedQuestion) return;
 
-  document.getElementById("roundNumber").value = selectedQuestion.round_number;
-  document.getElementById("questionNumber").value = selectedQuestion.question_number;
-  document.getElementById("questionText").value = selectedQuestion.question_text;
-  document.getElementById("questionType").value = selectedQuestion.question_type;
-  document.getElementById("options").value = (selectedQuestion.options || []).join("\n");
-  document.getElementById("correctAnswers").value = (selectedQuestion.correct_answers || []).join("\n");
-  document.getElementById("editingId").value = selectedQuestion.id;
-  document.getElementById("editorTitle").textContent = "Frage bearbeiten";
+  document.getElementById("roundNumber").value =
+    selectedQuestion.round_number;
+
+  document.getElementById("questionNumber").value =
+    selectedQuestion.question_number;
+
+  document.getElementById("questionText").value =
+    selectedQuestion.question_text;
+
+  document.getElementById("questionType").value =
+    selectedQuestion.question_type;
+
+  document.getElementById("options").value =
+    (selectedQuestion.options || []).join("\n");
+
+  document.getElementById("correctAnswers").value =
+    (selectedQuestion.correct_answers || []).join("\n");
+
+  document.getElementById("editingId").value =
+    selectedQuestion.id;
+
+  document.getElementById("editorTitle").textContent =
+    "Frage bearbeiten";
 
   updateQuestionFields();
 
@@ -483,11 +752,16 @@ function selectQuestion(id) {
     " · Frage " + selectedQuestion.question_number;
 }
 
+// FRAGE BEARBEITEN
+
 function editQuestion(id) {
   selectQuestion(id);
+
   document.getElementById("questionSaveStatus").textContent =
     "Du bearbeitest eine gespeicherte Frage.";
 }
+
+// FRAGE AKTIVIEREN
 
 async function activateQuestion() {
   const status = document.getElementById("activateStatus");
@@ -505,29 +779,42 @@ async function activateQuestion() {
       round_number: selectedQuestion.round_number,
       question_number: selectedQuestion.question_number,
       question_text: selectedQuestion.question_text,
-      accepting_answers: false
+      accepting_answers: true
     });
 
-    acceptingAnswers = false;
+    acceptingAnswers = true;
+
     updateAnswerStatus();
     await loadState();
     await loadAnswers();
 
     status.textContent =
-      "Frage aktiviert. Die Antwortabgabe ist zunächst geschlossen.";
+      "Frage aktiviert. Die Antwortabgabe ist jetzt geöffnet.";
 
   } catch (error) {
     status.textContent = "Fehler: " + error.message;
   }
 }
 
+// FRAGE LÖSCHEN
+
 async function deleteQuestion(id) {
-  if (!confirm("Möchtest du diese Frage wirklich löschen?")) return;
+  const confirmed = confirm(
+    "Möchtest du diese Frage wirklich löschen?"
+  );
+
+  if (!confirmed) return;
 
   try {
-    await api({ action: "admin_question_delete", id });
+    await api({
+      action: "admin_question_delete",
+      id: id
+    });
 
-    if (selectedQuestion && selectedQuestion.id === id) resetEditor();
+    if (selectedQuestion && selectedQuestion.id === id) {
+      resetEditor();
+    }
+
     await loadQuestions();
 
   } catch (error) {
@@ -535,15 +822,16 @@ async function deleteQuestion(id) {
   }
 }
 
+// ANTWORTABGABE
+
 async function toggleAnswers() {
   const newValue = !acceptingAnswers;
 
   try {
     await api({
       action: "admin_update",
-      round_number: Number(document.getElementById("roundNumber").value),
-      question_number: Number(document.getElementById("questionNumber").value),
-      question_text: document.getElementById("questionText").value,
+      round_number: currentRound,
+      question_number: currentQuestion,
       accepting_answers: newValue
     });
 
@@ -570,97 +858,199 @@ function updateAnswerStatus() {
     : "Antwortabgabe öffnen";
 }
 
-// ANTWORTEN LADEN
+// ANTWORTEN UND ANTWORTSTATUS AUTOMATISCH LADEN
 
 async function loadAnswers() {
   const list = document.getElementById("answersList");
-  list.textContent = "Antworten werden geladen ...";
 
   try {
-    const round = Number(document.getElementById("roundNumber").value);
-    const question = Number(document.getElementById("questionNumber").value);
-
     const result = await api({
       action: "admin_answers",
-      round_number: round,
-      question_number: question
+      round_number: currentRound,
+      question_number: currentQuestion
     });
 
     const answers = result.answers || [];
+    const answerMap = new Map(answers.map(a => [Number(a.player_number), a]));
+    const answeredNumbers = new Set(answers.map(a => Number(a.player_number)));
+
+    document.getElementById("answerCount").textContent =
+      answers.length + " / 8 Antworten eingegangen";
+
+    const missing = Object.entries(PLAYER_NAMES)
+      .filter(([number]) => !answeredNumbers.has(Number(number)))
+      .map(([, name]) => name);
+
+    document.getElementById("missingPlayers").textContent = missing.length
+      ? "Noch offen: " + missing.join(", ")
+      : "Alle 8 Kandidaten haben geantwortet.";
+
     list.innerHTML = "";
 
-    if (!answers.length) {
-      list.textContent = "Noch keine Antworten eingegangen.";
-      return;
-    }
-
-    answers.forEach(answer => {
+    for (let number = 1; number <= 8; number++) {
+      const answer = answerMap.get(number);
       const item = document.createElement("div");
-      item.className = "answer";
+      item.className = "candidate-row";
 
-      const name = document.createElement("strong");
-      name.textContent =
-        answer.player_name || ("Kandidat " + answer.player_number);
+      const info = document.createElement("div");
 
-      const text = document.createElement("p");
-      text.textContent = answer.answer || "";
+      const name = document.createElement("div");
+      name.className = "candidate-name";
+      name.textContent = number + ". " + (PLAYER_NAMES[number] || ("Kandidat " + number));
 
-      const revealButton = document.createElement("button");
-      revealButton.className = "reveal";
-      revealButton.textContent = "Auf Beamer aufdecken";
-      revealButton.onclick = () => revealAnswer(answer.player_number);
+      const answerText = document.createElement("div");
+      answerText.className = "candidate-answer";
+      answerText.textContent = answer ? answer.answer : "Noch keine Antwort abgegeben.";
 
-      item.append(name, text, revealButton);
+      info.appendChild(name);
+      info.appendChild(answerText);
+
+      const actions = document.createElement("div");
+      actions.className = "candidate-actions";
+
+      if (answer) {
+        const revealButton = document.createElement("button");
+        revealButton.className = "reveal-button";
+        revealButton.textContent = "Auf Show aufdecken";
+        revealButton.onclick = () => revealAnswer(number);
+        actions.appendChild(revealButton);
+      }
+
+      item.appendChild(info);
+      item.appendChild(actions);
       list.appendChild(item);
-    });
+    }
 
   } catch (error) {
     list.textContent = "Fehler: " + error.message;
   }
 }
 
-// EINZELNE ANTWORT AUF BEAMER AUFDECKEN
-
 async function revealAnswer(playerNumber) {
-  const status = document.getElementById("revealStatus");
-  status.textContent = "Antwort wird aufgedeckt ...";
-
   try {
     await api({
       action: "admin_reveal_answer",
-      round_number: Number(document.getElementById("roundNumber").value),
-      question_number: Number(document.getElementById("questionNumber").value),
-      player_number: Number(playerNumber)
+      player_number: playerNumber
     });
-
-    status.textContent = "Antwort wurde auf dem Beamer aufgedeckt.";
-
   } catch (error) {
-    status.textContent = "Fehler: " + error.message;
+    alert("Antwort konnte nicht aufgedeckt werden: " + error.message);
   }
 }
 
-// AUFGEDECKTE ANTWORT AUSBLENDEN
-
 async function hideRevealedAnswer() {
-  const status = document.getElementById("revealStatus");
-  status.textContent = "Antwort wird ausgeblendet ...";
+  try {
+    await api({ action: "admin_hide_revealed_answer" });
+  } catch (error) {
+    alert("Antwort konnte nicht ausgeblendet werden: " + error.message);
+  }
+}
+
+// PUNKTESTÄNDE
+
+async function loadScores() {
+  const list = document.getElementById("scoreList");
+
+  try {
+    const result = await api({ action: "get_show_state" });
+    const scores = result.scores || [];
+
+    list.innerHTML = "";
+
+    for (let number = 1; number <= 8; number++) {
+      const player = scores.find(p => Number(p.player_number) === number);
+
+      const row = document.createElement("div");
+      row.className = "candidate-row";
+
+      const name = document.createElement("div");
+      name.className = "candidate-name";
+      name.textContent = number + ". " + (player?.player_name || PLAYER_NAMES[number]);
+
+      const score = document.createElement("div");
+      score.className = "score-value";
+      score.textContent = (player?.score ?? 0) + " P";
+
+      const actions = document.createElement("div");
+      actions.className = "score-actions";
+
+      const minus = document.createElement("button");
+      minus.className = "minus";
+      minus.textContent = "−1";
+      minus.title = "Einen Punkt abziehen";
+      minus.onclick = () => changeScore(number, -1);
+
+      const plus = document.createElement("button");
+      plus.className = "plus";
+      plus.textContent = "+1";
+      plus.title = "Einen Punkt vergeben";
+      plus.onclick = () => changeScore(number, 1);
+
+      actions.appendChild(minus);
+      actions.appendChild(plus);
+
+      row.appendChild(name);
+      row.appendChild(score);
+      row.appendChild(actions);
+
+      list.appendChild(row);
+    }
+
+  } catch (error) {
+    list.textContent = "Punktestände konnten nicht geladen werden: " + error.message;
+  }
+}
+
+async function changeScore(playerNumber, delta) {
+  if (scoreBusy) return;
+
+  scoreBusy = true;
 
   try {
     await api({
-      action: "admin_hide_revealed_answer",
-      round_number: Number(document.getElementById("roundNumber").value),
-      question_number: Number(document.getElementById("questionNumber").value)
+      action: "admin_score_update",
+      player_number: playerNumber,
+      delta: delta
     });
 
-    status.textContent = "Die Antwort wurde auf dem Beamer ausgeblendet.";
+    await loadScores();
 
   } catch (error) {
-    status.textContent = "Fehler: " + error.message;
+    alert("Punkte konnten nicht geändert werden: " + error.message);
+
+  } finally {
+    scoreBusy = false;
   }
 }
 
+// AUTOMATISCHE AKTUALISIERUNG
+
+async function refreshLiveData() {
+  if (!adminToken) return;
+
+  try {
+    await loadState(false);
+    await loadAnswers();
+    await loadScores();
+
+  } catch (error) {
+    console.error("Automatische Aktualisierung:", error);
+  }
+}
+
+function startPolling() {
+  if (pollTimer) clearInterval(pollTimer);
+
+  pollTimer = setInterval(refreshLiveData, 2000);
+}
+
+// ABMELDEN
+
 async function logout() {
+  if (pollTimer) {
+    clearInterval(pollTimer);
+    pollTimer = null;
+  }
+
   await supabaseClient.auth.signOut();
 
   adminToken = null;
