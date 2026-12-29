@@ -69,24 +69,64 @@ body::before {
   filter: drop-shadow(0 8px 18px rgba(0,0,0,.7));
 }
 
+/* GOLD LEUCHTENDE JAHRESZAHL */
 .logo-year {
   font-size: clamp(70px, 12vw, 155px);
   line-height: .85;
   font-weight: 1000;
   letter-spacing: -7px;
+
   background: linear-gradient(
     180deg,
-    #fff4ad 0%,
-    #ffda59 22%,
-    #f6a900 52%,
-    #b76a00 75%,
-    #ffe68b 100%
+    #fffde0 0%,
+    #fff2a1 12%,
+    #ffd43b 28%,
+    #ffae00 48%,
+    #d98500 65%,
+    #ffcc32 82%,
+    #fff4b0 100%
   );
+
   color: transparent;
   background-clip: text;
   -webkit-background-clip: text;
-  -webkit-text-stroke: 2px #8b5a0b;
-  text-shadow: 0 5px 0 #754300, 0 10px 18px #000;
+  -webkit-text-stroke: 2px #a66a00;
+
+  text-shadow:
+    0 0 4px #fff3a0,
+    0 0 12px #ffd700,
+    0 0 25px #ffb000,
+    0 0 45px rgba(255,174,0,.9),
+    0 0 75px rgba(255,174,0,.55),
+    0 5px 0 #9b5900,
+    0 10px 18px #000;
+
+  animation: goldGlow 3s ease-in-out infinite alternate;
+}
+
+@keyframes goldGlow {
+  from {
+    filter: brightness(1);
+    text-shadow:
+      0 0 4px #fff3a0,
+      0 0 12px #ffd700,
+      0 0 25px #ffb000,
+      0 0 45px rgba(255,174,0,.8),
+      0 5px 0 #9b5900,
+      0 10px 18px #000;
+  }
+
+  to {
+    filter: brightness(1.3);
+    text-shadow:
+      0 0 8px #fff,
+      0 0 18px #fff0a0,
+      0 0 35px #ffd700,
+      0 0 65px #ffae00,
+      0 0 100px rgba(255,174,0,.85),
+      0 5px 0 #9b5900,
+      0 10px 18px #000;
+  }
 }
 
 .logo-subtitle {
