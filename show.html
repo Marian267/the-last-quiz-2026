@@ -1,0 +1,152 @@
+
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Last Quiz – Show</title>
+<style>
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: #080b12;
+  color: white;
+  font-family: Arial, sans-serif;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+main {
+  width: 90%;
+  max-width: 1200px;
+}
+
+.brand {
+  color: #e6b84a;
+  letter-spacing: 7px;
+  font-size: 18px;
+  font-weight: bold;
+  margin-bottom: 50px;
+}
+
+.round {
+  color: #9da7b8;
+  font-size: 22px;
+  margin-bottom: 20px;
+}
+
+.question {
+  font-size: clamp(32px, 5vw, 64px);
+  font-weight: bold;
+  line-height: 1.25;
+  margin-bottom: 55px;
+}
+
+.status {
+  color: #9da7b8;
+  font-size: 24px;
+}
+
+.answer {
+  display: none;
+  margin: 35px auto 0;
+  padding: 35px;
+  border: 2px solid #e6b84a;
+  border-radius: 18px;
+  background: #151b28;
+  max-width: 900px;
+  animation: appear .5s ease-out;
+}
+
+.answer-name {
+  color: #e6b84a;
+  font-size: 25px;
+  margin-bottom: 18px;
+}
+
+.answer-text {
+  font-size: clamp(30px, 5vw, 58px);
+  font-weight: bold;
+  overflow-wrap: anywhere;
+}
+
+@keyframes appear {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+</style>
+</head>
+<body>
+
+<main>
+  <div class="brand">THE LAST QUIZ OF THE YEAR</div>
+  <div class="round" id="round">RUNDE 1 · FRAGE 1</div>
+  <div class="question" id="question">Das Quiz beginnt gleich.</div>
+  <div class="status" id="status">Warte auf die nächste Frage ...</div>
+
+  <div class="answer" id="answer">
+    <div class="answer-name" id="answerName"></div>
+    <div class="answer-text" id="answerText"></div>
+  </div>
+</main>
+
+<script>
+const API_URL =
+  "https://azdrffoiayeamfqcukju.supabase.co/functions/v1/quiz-api";
+
+async function refreshShow() {
+  try {
+    const response = await fetch(API_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "apikey": "sb_publishable_pDR1cQGpYIeUmqCetdZpcw_SV0Uo5yI"
+      },
+      body: JSON.stringify({
+        action: "get_show_state"
+      })
+    });
+
+    const data = await response.json();
+
+    if (!data.success) return;
+
+    document.getElementById("round").textContent =
+      `RUNDE ${data.round_number} · FRAGE ${data.question_number}`;
+
+    document.getElementById("question").textContent =
+      data.question_text;
+
+    const answerBox = document.getElementById("answer");
+    const status = document.getElementById("status");
+
+    if (data.revealed_answer) {
+      document.getElementById("answerName").textContent =
+        data.revealed_answer.player_name;
+
+      document.getElementById("answerText").textContent =
+        data.revealed_answer.answer;
+
+      answerBox.style.display = "block";
+      status.style.display = "none";
+    } else {
+      answerBox.style.display = "none";
+      status.style.display = "block";
+      status.textContent = "Die Antwort wird noch nicht aufgedeckt.";
+    }
+
+  } catch (error) {
+    console.error("Show-Aktualisierung fehlgeschlagen:", error);
+  }
+}
+
+refreshShow();
+setInterval(refreshShow, 1000);
+</script>
+
+</body>
+</html>
