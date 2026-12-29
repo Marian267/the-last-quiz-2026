@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="de">
 <head>
@@ -254,7 +253,7 @@ body::after {
     0 0 15px rgba(255,195,70,.12);
 }
 
-/* FRAGE – FESTER GOLDENER RAHMEN OHNE ANIMATION */
+/* FRAGE */
 .question-panel {
   width: min(1050px, 90vw);
   min-height: 210px;
@@ -312,7 +311,6 @@ body::after {
   transition: opacity .8s ease, transform .8s ease;
 }
 
-/* Goldener Lichtreflex beim Aufdecken */
 .answer-panel::before {
   content: "";
   position: absolute;
@@ -405,7 +403,7 @@ body::after {
   bottom: 5vh;
 }
 
-/* DAUERHAFTE PUNKTEÜBERSICHT */
+/* PUNKTEÜBERSICHT */
 .scoreboard {
   position: fixed;
   top: 22px;
@@ -417,11 +415,8 @@ body::after {
   background: linear-gradient(145deg, rgba(13,42,72,.96), rgba(3,14,29,.97));
   border: 2px solid #d9ad48;
   border-radius: 13px;
-  box-shadow:
-    0 0 0 3px rgba(18,53,85,.8),
-    0 10px 28px #000b,
-    0 0 20px rgba(255,190,60,.18),
-    inset 0 1px 10px #ffffff12;
+  box-shadow: 0 0 0 3px rgba(18,53,85,.8), 0 10px 28px #000b,
+    0 0 20px rgba(255,190,60,.18), inset 0 1px 10px #ffffff12;
   backdrop-filter: blur(8px);
 }
 
@@ -434,7 +429,6 @@ body::after {
   font-weight: 1000;
   letter-spacing: 3px;
   border-bottom: 1px solid rgba(255,198,66,.55);
-  text-shadow: 0 0 10px rgba(255,190,50,.35);
 }
 
 .score-row {
@@ -445,10 +439,14 @@ body::after {
   min-height: 27px;
   padding: 3px 5px;
   border-bottom: 1px solid rgba(255,255,255,.07);
+  transition: opacity .25s ease, filter .25s ease;
 }
 
-.score-row:last-child {
-  border-bottom: 0;
+.score-row:last-child { border-bottom: 0; }
+
+.score-row.eliminated {
+  opacity: .42;
+  filter: grayscale(1);
 }
 
 .score-rank {
@@ -473,10 +471,8 @@ body::after {
   font-weight: 1000;
   text-align: right;
   font-variant-numeric: tabular-nums;
-  text-shadow: 0 0 8px rgba(255,190,50,.3);
 }
 
-/* Kleine Bildschirme */
 @media (max-height: 650px) {
   .logo { margin-bottom: 2vh; }
   .logo-year { font-size: 75px; }
@@ -586,47 +582,6 @@ const DEFAULT_PLAYERS = [
   "Jarod", "Jasmin", "Jan", "Horst"
 ];
 
-function renderScoreboard(scores) {
-  const scoreMap = new Map();
-
-  if (Array.isArray(scores)) {
-    scores.forEach(item => {
-      const number = Number(item.player_number);
-
-      if (number >= 1 && number <= 8) {
-        scoreMap.set(number, {
-          name: item.player_name || DEFAULT_PLAYERS[number - 1],
-          score: Number(item.score) || 0
-        });
-      }
-    });
-  }
-
-  const rows = DEFAULT_PLAYERS.map((defaultName, index) => {
-    const number = index + 1;
-    const player = scoreMap.get(number) || {
-      name: defaultName,
-      score: 0
-    };
-
-    return {
-      number,
-      name: player.name,
-      score: player.score
-    };
-  });
-
-  rows.sort((a, b) => b.score - a.score || a.number - b.number);
-
-  document.getElementById("scoreRows").innerHTML = rows.map((player, index) => `
-    <div class="score-row">
-      <span class="score-rank">${index + 1}.</span>
-      <span class="score-name">${escapeHtml(player.name)}</span>
-      <span class="score-value">${player.score}</span>
-    </div>
-  `).join("");
-}
-
 function escapeHtml(value) {
   return String(value).replace(/[&<>"']/g, character => ({
     "&": "&amp;",
@@ -635,6 +590,32 @@ function escapeHtml(value) {
     '"': "&quot;",
     "'": "&#039;"
   })[character]);
+}
+
+function renderScoreboard(scores) {
+  const rows = DEFAULT_PLAYERS.map((defaultName, index) => {
+    const number = index + 1;
+    const player = Array.isArray(scores)
+      ? scores.find(item => Number(item.player_number) === number)
+      : null;
+
+    return {
+      number,
+      name: player?.player_name || defaultName,
+      score: Number(player?.score) || 0,
+      eliminated: !!player?.is_eliminated
+    };
+  });
+
+  rows.sort((a, b) => b.score - a.score || a.number - b.number);
+
+  document.getElementById("scoreRows").innerHTML = rows.map((player, index) => `
+    <div class="score-row${player.eliminated ? " eliminated" : ""}">
+      <span class="score-rank">${index + 1}.</span>
+      <span class="score-name">${escapeHtml(player.name)}</span>
+      <span class="score-value">${player.score}</span>
+    </div>
+  `).join("");
 }
 
 async function loadShow() {
@@ -659,7 +640,6 @@ async function loadShow() {
 
     const state = data.state || data.quiz_state || data;
 
-    // Punktetafel aktualisieren
     renderScoreboard(data.scores || state.scores || []);
 
     document.getElementById("round").textContent =
