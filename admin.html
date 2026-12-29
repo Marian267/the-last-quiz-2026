@@ -1,0 +1,307 @@
+
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Quizmaster – The Last Quiz of the Year</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 24px;
+      background: #101010;
+      color: white;
+      font-family: Arial, sans-serif;
+    }
+    main { max-width: 900px; margin: auto; }
+    h1 { font-size: 26px; letter-spacing: 1px; }
+    h2 { font-size: 18px; margin-top: 0; }
+    .card {
+      background: #1d1d1d;
+      border: 1px solid #333;
+      border-radius: 12px;
+      padding: 20px;
+      margin: 18px 0;
+    }
+    input, textarea, button {
+      width: 100%;
+      padding: 12px;
+      margin: 7px 0;
+      border-radius: 7px;
+      border: 1px solid #444;
+      font-size: 16px;
+    }
+    input, textarea {
+      background: #111;
+      color: white;
+    }
+    textarea { min-height: 90px; resize: vertical; }
+    button {
+      background: white;
+      color: black;
+      border: none;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    button.secondary {
+      background: #333;
+      color: white;
+    }
+    button:disabled { opacity: .5; cursor: wait; }
+    .status { color: #bbb; margin-top: 10px; }
+    .open { color: #62df8a; }
+    .closed { color: #ff7777; }
+    .answer {
+      background: #292929;
+      border-radius: 8px;
+      padding: 12px;
+      margin: 8px 0;
+      overflow-wrap: anywhere;
+    }
+    .hidden { display: none; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    @media(max-width: 600px) {
+      body { padding: 14px; }
+      .grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+<main>
+  <h1>THE LAST QUIZ OF THE YEAR</h1>
+  <p>Quizmaster-Bereich · 2026</p>
+
+  <section id="loginCard" class="card">
+    <h2>Quizmaster-Login</h2>
+    <input id="email" type="email" placeholder="E-Mail-Adresse">
+    <input id="password" type="password" placeholder="Passwort">
+    <button id="loginButton" onclick="login()">Anmelden</button>
+    <p id="loginStatus" class="status"></p>
+  </section>
+
+  <section id="adminArea" class="hidden">
+    <div class="card">
+      <h2>Aktueller Quizstatus</h2>
+      <p id="currentStatus">Wird geladen ...</p>
+      <button class="secondary" onclick="loadState()">Status aktualisieren</button>
+    </div>
+
+    <div class="card">
+      <h2>Frage und Runde einstellen</h2>
+      <div class="grid">
+        <label>Runde
+          <input id="roundNumber" type="number" min="1" value="1">
+        </label>
+        <label>Frage
+          <input id="questionNumber" type="number" min="1" value="1">
+        </label>
+      </div>
+      <label>Fragetext
+        <textarea id="questionText" placeholder="Hier die Frage eingeben ..."></textarea>
+      </label>
+      <button onclick="saveState()">Änderungen übernehmen</button>
+      <p id="saveStatus" class="status"></p>
+    </div>
+
+    <div class="card">
+      <h2>Antworten freigeben</h2>
+      <p id="answerStatus">Status wird geladen ...</p>
+      <button id="toggleButton" onclick="toggleAnswers()">Antwortabgabe öffnen</button>
+    </div>
+
+    <div class="card">
+      <h2>Eingegangene Antworten</h2>
+      <button class="secondary" onclick="loadAnswers()">Antworten aktualisieren</button>
+      <div id="answersList" class="status">Noch nicht geladen.</div>
+    </div>
+
+    <button class="secondary" onclick="logout()">Abmelden</button>
+  </section>
+</main>
+
+<script>
+const SUPABASE_URL = "https://azdrffoiayeamfqcukju.supabase.co";
+const SUPABASE_KEY = "sb_publishable_pDR1cQGpYIeUmqCetdZpcw_SV0Uo5yI";
+const API_URL = SUPABASE_URL + "/functions/v1/quiz-api";
+
+const supabaseClient = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
+
+let adminToken = null;
+let acceptingAnswers = false;
+
+async function api(data) {
+  const response = await fetch(API_URL, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "apikey": SUPABASE_KEY,
+      "Authorization": "Bearer " + (adminToken || SUPABASE_KEY)
+    },
+    body: JSON.stringify({
+      ...data,
+      admin_token: adminToken
+    })
+  });
+
+  const result = await response.json();
+
+  if (!response.ok || result.success === false) {
+    throw new Error(result.error || result.message || "Anfrage fehlgeschlagen.");
+  }
+
+  return result;
+}
+
+async function login() {
+  const button = document.getElementById("loginButton");
+  const status = document.getElementById("loginStatus");
+  button.disabled = true;
+  status.textContent = "Anmeldung läuft ...";
+
+  try {
+    const { data, error } = await supabaseClient.auth.signInWithPassword({
+      email: document.getElementById("email").value.trim(),
+      password: document.getElementById("password").value
+    });
+
+    if (error) throw error;
+
+    adminToken = data.session.access_token;
+
+    await loadState();
+
+    document.getElementById("loginCard").classList.add("hidden");
+    document.getElementById("adminArea").classList.remove("hidden");
+
+    await loadAnswers();
+  } catch (error) {
+    status.textContent = "Fehler: " + error.message;
+    adminToken = null;
+  } finally {
+    button.disabled = false;
+  }
+}
+
+async function loadState() {
+  try {
+    const result = await api({ action: "admin_state" });
+    const state = result.state || result.quiz_state || result.data;
+
+    if (!state) throw new Error("Der Quizstatus wurde nicht zurückgegeben.");
+
+    document.getElementById("roundNumber").value = state.round_number;
+    document.getElementById("questionNumber").value = state.question_number;
+    document.getElementById("questionText").value = state.question_text || "";
+
+    acceptingAnswers = !!state.accepting_answers;
+    updateAnswerStatus();
+    document.getElementById("currentStatus").textContent =
+      "Runde " + state.round_number +
+      " · Frage " + state.question_number;
+  } catch (error) {
+    document.getElementById("currentStatus").textContent =
+      "Fehler: " + error.message;
+    throw error;
+  }
+}
+
+async function saveState() {
+  const status = document.getElementById("saveStatus");
+  status.textContent = "Speichere ...";
+
+  try {
+    const result = await api({
+      action: "admin_update",
+      round_number: Number(document.getElementById("roundNumber").value),
+      question_number: Number(document.getElementById("questionNumber").value),
+      question_text: document.getElementById("questionText").value,
+      accepting_answers: acceptingAnswers
+    });
+
+    status.textContent = "Änderungen übernommen.";
+    await loadState();
+  } catch (error) {
+    status.textContent = "Fehler: " + error.message;
+  }
+}
+
+async function toggleAnswers() {
+  acceptingAnswers = !acceptingAnswers;
+  updateAnswerStatus();
+
+  try {
+    await saveState();
+  } catch (error) {
+    acceptingAnswers = !acceptingAnswers;
+    updateAnswerStatus();
+  }
+}
+
+function updateAnswerStatus() {
+  const status = document.getElementById("answerStatus");
+  const button = document.getElementById("toggleButton");
+
+  status.textContent = acceptingAnswers
+    ? "Antwortabgabe ist geöffnet."
+    : "Antwortabgabe ist geschlossen.";
+
+  status.className = acceptingAnswers ? "open" : "closed";
+  button.textContent = acceptingAnswers
+    ? "Antwortabgabe schließen"
+    : "Antwortabgabe öffnen";
+}
+
+async function loadAnswers() {
+  const list = document.getElementById("answersList");
+  list.textContent = "Antworten werden geladen ...";
+
+  try {
+    const result = await api({
+      action: "admin_answers",
+      round_number: Number(document.getElementById("roundNumber").value),
+      question_number: Number(document.getElementById("questionNumber").value)
+    });
+
+    const answers = result.answers || result.data || [];
+
+    if (!answers.length) {
+      list.textContent = "Noch keine Antworten eingegangen.";
+      return;
+    }
+
+    list.innerHTML = "";
+    answers.forEach(answer => {
+      const item = document.createElement("div");
+      item.className = "answer";
+
+      const name = document.createElement("strong");
+      name.textContent = answer.player_name || ("Kandidat " + answer.player_number);
+
+      const text = document.createElement("p");
+      text.textContent = answer.answer || "";
+
+      item.appendChild(name);
+      item.appendChild(text);
+      list.appendChild(item);
+    });
+  } catch (error) {
+    list.textContent = "Fehler: " + error.message;
+  }
+}
+
+async function logout() {
+  await supabaseClient.auth.signOut();
+  adminToken = null;
+  document.getElementById("adminArea").classList.add("hidden");
+  document.getElementById("loginCard").classList.remove("hidden");
+  document.getElementById("password").value = "";
+  document.getElementById("loginStatus").textContent = "";
+}
+</script>
+</body>
+</html>
