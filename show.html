@@ -4,738 +4,319 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>2026 – DAS QUIZ</title>
-
+<title>The Last Quiz of the Year – Show</title>
 <style>
-* { box-sizing: border-box; }
-
-:root {
-  --gold: #ffc642;
-  --gold-light: #fff0a6;
-  --blue: #061b38;
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden}
+body{
+ background:radial-gradient(ellipse at center,#18233c 0%,#080d19 65%,#03050a 100%);
+ color:#fff;
+ font-family:Arial,Helvetica,sans-serif;
 }
-
-html, body {
-  margin: 0;
-  width: 100%;
-  height: 100%;
-  overflow: hidden;
-  font-family: Arial, Helvetica, sans-serif;
-  color: white;
-  background: #020914;
+.stage{
+ position:relative;
+ width:100vw;
+ height:100vh;
+ padding:3vh 4vw 5vh clamp(245px,21vw,320px);
+ display:grid;
+ grid-template-rows:auto minmax(0,1fr) auto;
+ gap:2vh;
 }
-
-body {
-  position: relative;
-  isolation: isolate;
-  background:
-    radial-gradient(ellipse at 50% 0%, rgba(255,190,55,.42), transparent 34%),
-    radial-gradient(ellipse at 15% 15%, rgba(255,220,130,.18), transparent 25%),
-    radial-gradient(ellipse at 85% 15%, rgba(255,220,130,.18), transparent 25%),
-    linear-gradient(180deg, #102d50 0%, #061a35 52%, #020914 100%);
+.scoreboard{
+ position:absolute;
+ left:2vw;
+ top:3vh;
+ width:clamp(210px,17vw,270px);
+ padding:16px;
+ background:rgba(5,9,18,.92);
+ border:1px solid rgba(218,180,91,.65);
+ border-radius:14px;
+ box-shadow:0 0 25px rgba(218,180,91,.12);
+ z-index:5;
 }
-
-/* Bewegte Scheinwerfer */
-body::before {
-  content: "";
-  position: fixed;
-  inset: -15%;
-  pointer-events: none;
-  z-index: -1;
-  background:
-    conic-gradient(from 150deg at 10% 0%,
-      transparent 0deg,
-      rgba(255,220,145,.02) 10deg,
-      rgba(255,220,145,.23) 17deg,
-      transparent 27deg,
-      transparent 360deg),
-    conic-gradient(from 190deg at 90% 0%,
-      transparent 0deg,
-      rgba(255,220,145,.02) 10deg,
-      rgba(255,220,145,.23) 17deg,
-      transparent 27deg,
-      transparent 360deg),
-    linear-gradient(115deg,
-      transparent 25%,
-      rgba(255,225,145,.08) 48%,
-      transparent 55%);
-  filter: blur(2px);
-  transform-origin: top center;
-  animation: spotlightMove 9s ease-in-out infinite alternate;
+.scoreboard h2{
+ margin:0 0 12px;
+ color:#e7c66d;
+ font-size:clamp(14px,1.3vw,20px);
+ letter-spacing:2px;
+ text-align:center;
 }
-
-@keyframes spotlightMove {
-  0% { transform: rotate(-3deg) scale(1); opacity: .55; }
-  100% { transform: rotate(3deg) scale(1.08); opacity: 1; }
+.score-row{
+ display:grid;
+ grid-template-columns:24px minmax(0,1fr) auto;
+ gap:7px;
+ align-items:center;
+ padding:7px 5px;
+ border-bottom:1px solid rgba(255,255,255,.09);
+ font-size:clamp(11px,1vw,15px);
 }
-
-/* Bühnenboden */
-body::after {
-  content: "";
-  position: fixed;
-  left: -10%;
-  right: -10%;
-  bottom: -7%;
-  height: 35%;
-  pointer-events: none;
-  z-index: -1;
-  background:
-    radial-gradient(ellipse at 50% 0%,
-      rgba(255,210,120,.25), transparent 55%),
-    linear-gradient(180deg,
-      transparent 0%,
-      rgba(20,65,105,.25) 35%,
-      rgba(7,25,48,.85) 100%);
-  border-top: 1px solid rgba(255,210,120,.25);
-  box-shadow:
-    0 -12px 45px rgba(255,190,70,.12),
-    inset 0 15px 35px rgba(255,255,255,.04);
-  transform: perspective(350px) rotateX(8deg);
-  transform-origin: bottom;
+.score-row:last-child{border-bottom:0}
+.score-rank{color:#d8b45d;font-weight:bold}
+.score-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.score-points{font-weight:bold;color:#f1d78f}
+.score-row.eliminated{opacity:.42;text-decoration:line-through}
+.brand{
+ text-align:center;
+ align-self:start;
 }
-
-/* NEUE BÜHNENANORDNUNG */
-.stage {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  display: grid;
-  grid-template-rows: auto auto minmax(0, 1.1fr) minmax(0, .9fr);
-  align-items: stretch;
-  justify-items: stretch;
-  gap: clamp(8px, 1.35vh, 15px);
-  padding: 2vh 3vw 4vh clamp(245px, 21vw, 320px);
-  isolation: isolate;
+.brand-title{
+ color:#e7c66d;
+ font-size:clamp(22px,3vw,48px);
+ font-weight:900;
+ letter-spacing:clamp(3px,.7vw,10px);
+ text-shadow:0 0 20px rgba(231,198,109,.3);
 }
-
-.stage::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background:
-    radial-gradient(ellipse at 50% 23%,
-      rgba(255,205,95,.12), transparent 42%),
-    radial-gradient(ellipse at 50% 85%,
-      rgba(30,100,160,.12), transparent 45%);
-  animation: stageGlow 5s ease-in-out infinite alternate;
+.brand-subtitle{
+ margin-top:7px;
+ color:#b8c5dc;
+ font-size:clamp(10px,1vw,16px);
+ letter-spacing:4px;
 }
-
-@keyframes stageGlow {
-  from { opacity: .45; }
-  to { opacity: 1; }
+.content{
+ min-height:0;
+ display:flex;
+ flex-direction:column;
+ justify-content:center;
+ align-items:center;
+ gap:2vh;
 }
-
-/* LOGO */
-.logo {
-  text-align: center;
-  margin: 0;
-  filter: drop-shadow(0 8px 18px rgba(0,0,0,.7));
-  position: relative;
-  align-self: center;
+.question-card{
+ width:100%;
+ max-width:1100px;
+ padding:clamp(20px,3vw,45px);
+ background:linear-gradient(145deg,rgba(26,39,64,.96),rgba(8,14,27,.98));
+ border:1px solid rgba(218,180,91,.7);
+ border-radius:20px;
+ box-shadow:0 0 45px rgba(0,0,0,.4),inset 0 0 30px rgba(218,180,91,.05);
+ text-align:center;
 }
-
-.logo-year {
-  font-size: clamp(55px, 8vw, 112px);
-  line-height: .85;
-  font-weight: 1000;
-  letter-spacing: -5px;
-  background: linear-gradient(
-    180deg,
-    #fffde0 0%,
-    #fff2a1 12%,
-    #ffd43b 28%,
-    #ffae00 48%,
-    #d98500 65%,
-    #ffcc32 82%,
-    #fff4b0 100%
-  );
-  color: transparent;
-  background-clip: text;
-  -webkit-background-clip: text;
-  -webkit-text-stroke: 2px #a66a00;
-  text-shadow:
-    0 0 4px #fff3a0,
-    0 0 12px #ffd700,
-    0 0 25px #ffb000,
-    0 0 45px rgba(255,174,0,.9),
-    0 0 75px rgba(255,174,0,.55),
-    0 5px 0 #9b5900,
-    0 10px 18px #000;
-  animation: goldGlow 3s ease-in-out infinite alternate;
+.question-label{
+ color:#e7c66d;
+ font-size:clamp(12px,1.1vw,17px);
+ letter-spacing:4px;
+ text-transform:uppercase;
+ margin-bottom:18px;
 }
-
-@keyframes goldGlow {
-  from {
-    filter: brightness(1);
-    text-shadow:
-      0 0 4px #fff3a0,
-      0 0 12px #ffd700,
-      0 0 25px #ffb000,
-      0 0 45px rgba(255,174,0,.8),
-      0 5px 0 #9b5900,
-      0 10px 18px #000;
-  }
-  to {
-    filter: brightness(1.3);
-    text-shadow:
-      0 0 8px #fff,
-      0 0 18px #fff0a0,
-      0 0 35px #ffd700,
-      0 0 65px #ffae00,
-      0 0 100px rgba(255,174,0,.85),
-      0 5px 0 #9b5900,
-      0 10px 18px #000;
-  }
+.question-text{
+ font-size:clamp(24px,3.2vw,52px);
+ font-weight:bold;
+ line-height:1.2;
+ overflow-wrap:anywhere;
 }
-
-/* 3D-METALLSCHRIFTZUG */
-.logo-subtitle {
-  display: inline-block;
-  position: relative;
-  margin-top: 7px;
-  padding: 6px 22px;
-  font-size: clamp(18px, 2.4vw, 32px);
-  font-weight: 1000;
-  letter-spacing: 4px;
-  color: transparent;
-  background: linear-gradient(
-    180deg,
-    #ffffff 0%,
-    #dce9f5 18%,
-    #8faac5 35%,
-    #ffffff 48%,
-    #6c849e 65%,
-    #e8f3ff 82%,
-    #8faac5 100%
-  );
-  background-clip: text;
-  -webkit-background-clip: text;
-  -webkit-text-stroke: 1px #d5e5f5;
-  border: 2px solid #b6d0e8;
-  border-radius: 8px;
-  box-shadow:
-    0 5px 0 #071326,
-    0 8px 0 #020914,
-    0 12px 18px #000,
-    inset 0 2px 8px #ffffff30,
-    0 0 22px rgba(255,205,100,.2);
-  background-color: #10243b;
+.reveals{
+ width:100%;
+ max-width:1000px;
+ display:flex;
+ flex-direction:column;
+ gap:12px;
+ max-height:40vh;
+ overflow-y:auto;
 }
-
-/* QUIZ-INFO */
-.quiz-info {
-  display: flex;
-  justify-content: center;
-  gap: 14px;
-  margin: 0;
-  position: relative;
+.reveal-card{
+ padding:16px 22px;
+ background:linear-gradient(110deg,rgba(30,48,75,.98),rgba(13,22,39,.98));
+ border:1px solid #d6ad4f;
+ border-radius:12px;
+ box-shadow:0 0 20px rgba(214,173,79,.12);
+ animation:appear .35s ease-out;
 }
-
-.info-box {
-  min-width: min(150px, 34%);
-  padding: 9px 20px;
-  text-align: center;
-  font-size: clamp(14px, 1.65vw, 21px);
-  font-weight: 900;
-  color: var(--gold-light);
-  background: linear-gradient(180deg, #17416b, #071b35);
-  border: 1px solid #d5a84c;
-  border-radius: 9px;
-  box-shadow:
-    0 5px 15px #0008,
-    0 0 15px rgba(255,195,70,.12);
+.reveal-name{
+ color:#e7c66d;
+ font-size:clamp(13px,1.2vw,19px);
+ font-weight:bold;
+ letter-spacing:2px;
+ margin-bottom:7px;
 }
-
-/* FRAGE */
-.question-panel {
-  width: 100%;
-  min-height: 0;
-  padding: clamp(18px, 2.4vh, 30px) clamp(20px, 3vw, 42px);
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  text-align: center;
-  position: relative;
-  background: linear-gradient(145deg, #153d66, #071a34 65%, #102e50);
-  border: 3px solid #d9ad48;
-  border-radius: 22px;
-  box-shadow:
-    0 0 0 4px #163c62,
-    0 0 22px rgba(255,190,60,.18),
-    0 18px 35px #000b,
-    inset 0 2px 15px #ffffff20;
+.reveal-answer{
+ font-size:clamp(19px,2vw,32px);
+ font-weight:bold;
+ line-height:1.2;
+ overflow-wrap:anywhere;
 }
-
-.question-label {
-  margin-bottom: clamp(10px, 1.8vh, 18px);
-  color: var(--gold);
-  font-size: clamp(13px, 1.35vw, 17px);
-  font-weight: 900;
-  letter-spacing: clamp(2px, .35vw, 5px);
-  text-shadow: 0 0 12px rgba(255,190,50,.5);
+@keyframes appear{
+ from{opacity:0;transform:translateY(12px)}
+ to{opacity:1;transform:translateY(0)}
 }
-
-.question-text {
-  font-size: clamp(24px, 3.2vw, 48px);
-  font-weight: 800;
-  line-height: 1.16;
-  overflow-wrap: anywhere;
-  text-shadow: 0 4px 8px #000;
+.footer{
+ text-align:center;
+ color:rgba(255,255,255,.45);
+ font-size:clamp(9px,.8vw,13px);
+ letter-spacing:3px;
 }
-
-/* ANTWORTEN */
-.answer-panel {
-  width: 100%;
-  min-height: 0;
-  margin-top: 0;
-  padding: clamp(14px, 2vh, 24px);
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  text-align: center;
-  position: relative;
-  overflow: hidden;
-  background: linear-gradient(145deg, #102f52, #06152b);
-  border: 2px solid var(--gold);
-  border-radius: 18px;
-  box-shadow:
-    0 0 35px #e9a92a44,
-    0 12px 30px #000a,
-    inset 0 0 20px rgba(255,210,120,.06);
-  opacity: 0;
-  transform: translateY(25px) scale(.98);
-  transition: opacity .8s ease, transform .8s ease;
-}
-
-.answer-panel::before {
-  content: "";
-  position: absolute;
-  top: -80%;
-  left: -50%;
-  width: 35%;
-  height: 260%;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    rgba(255,255,255,.22),
-    rgba(255,215,100,.4),
-    transparent
-  );
-  transform: rotate(25deg);
-  opacity: 0;
-  pointer-events: none;
-}
-
-.answer-panel.visible {
-  opacity: 1;
-  transform: translateY(0) scale(1);
-  animation: answerEntrance .9s cubic-bezier(.2,.8,.2,1) both;
-}
-
-.answer-panel.visible::before {
-  opacity: 1;
-  animation: answerShine 1.4s ease-out .15s;
-}
-
-@keyframes answerEntrance {
-  0% {
-    transform: translateY(45px) scale(.88);
-    filter: brightness(1.8);
-  }
-  65% {
-    transform: translateY(-5px) scale(1.02);
-  }
-  100% {
-    transform: translateY(0) scale(1);
-    filter: brightness(1);
-  }
-}
-
-@keyframes answerShine {
-  from { left: -50%; }
-  to { left: 130%; }
-}
-
-.answer-label {
-  color: var(--gold);
-  font-size: clamp(13px, 1.4vw, 17px);
-  font-weight: 900;
-  letter-spacing: clamp(2px, .35vw, 5px);
-  margin-bottom: 10px;
-  text-shadow: 0 0 15px rgba(255,195,60,.5);
-}
-
-.player-name {
-  font-size: clamp(27px, 4vw, 54px);
-  font-weight: 1000;
-  text-transform: uppercase;
-  overflow-wrap: anywhere;
-  text-shadow: 0 4px 12px #000;
-}
-
-.player-answer {
-  margin-top: 8px;
-  color: var(--gold-light);
-  font-size: clamp(23px, 3.2vw, 42px);
-  font-weight: 900;
-  overflow-wrap: anywhere;
-  text-shadow:
-    0 0 18px rgba(255,195,60,.35),
-    0 3px 8px #000;
-}
-
-/* FOOTER */
-.footer {
-  position: absolute;
-  bottom: .8vh;
-  left: clamp(245px, 21vw, 320px);
-  right: 3vw;
-  text-align: center;
-  color: #9eb5cf;
-  font-size: 10px;
-  letter-spacing: 3px;
-  opacity: .7;
-  pointer-events: none;
-}
-
-.error {
-  color: #ffaaaa;
-  font-size: 14px;
-  position: absolute;
-  bottom: 5vh;
-}
-
-/* PUNKTEÜBERSICHT */
-.scoreboard {
-  position: fixed;
-  top: 2vh;
-  left: 1.5vw;
-  z-index: 20;
-  width: clamp(190px, 18vw, 235px);
-  padding: 13px 14px 12px;
-  color: #fff;
-  background: linear-gradient(145deg, rgba(13,42,72,.96), rgba(3,14,29,.97));
-  border: 2px solid #d9ad48;
-  border-radius: 13px;
-  box-shadow:
-    0 0 0 3px rgba(18,53,85,.8),
-    0 10px 28px #000b,
-    0 0 20px rgba(255,190,60,.18),
-    inset 0 1px 10px #ffffff12;
-  backdrop-filter: blur(8px);
-}
-
-.scoreboard-title {
-  margin: 0 0 9px;
-  padding-bottom: 8px;
-  text-align: center;
-  color: var(--gold-light);
-  font-size: 15px;
-  font-weight: 1000;
-  letter-spacing: 3px;
-  border-bottom: 1px solid rgba(255,198,66,.55);
-}
-
-.score-row {
-  display: grid;
-  grid-template-columns: 23px minmax(0, 1fr) 42px;
-  align-items: center;
-  gap: 7px;
-  min-height: clamp(30px, 5.2vh, 46px);
-  padding: 3px 5px;
-  border-bottom: 1px solid rgba(255,255,255,.07);
-  transition: opacity .25s ease, filter .25s ease;
-}
-
-.score-row:last-child { border-bottom: 0; }
-
-.score-row.eliminated {
-  opacity: .42;
-  filter: grayscale(1);
-}
-
-.score-rank {
-  color: #d9ad48;
-  font-size: 12px;
-  font-weight: 900;
-  text-align: center;
-}
-
-.score-name {
-  overflow: hidden;
-  color: #edf5ff;
-  font-size: 13px;
-  font-weight: 800;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.score-value {
-  color: var(--gold-light);
-  font-size: 16px;
-  font-weight: 1000;
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
-
-/* Kleine Bildschirme */
-@media (max-height: 650px) {
-  .stage {
-    gap: 7px;
-    padding-top: 1vh;
-    padding-bottom: 3vh;
-  }
-
-  .logo-year { font-size: 58px; }
-  .logo-subtitle { font-size: 19px; padding: 4px 16px; }
-  .scoreboard { padding: 8px 10px; }
-  .score-row { min-height: 25px; }
-  .question-panel { padding: 12px 18px; }
-  .answer-panel { padding: 10px; }
-}
-
-@media (max-width: 700px) {
-  .stage {
-    padding-left: 178px;
-    padding-right: 12px;
-    gap: 8px;
-  }
-
-  .scoreboard {
-    top: 10px;
-    left: 8px;
-    width: 158px;
-    padding: 7px 8px;
-    border-width: 1px;
-    border-radius: 9px;
-  }
-
-  .scoreboard-title {
-    font-size: 10px;
-    letter-spacing: 1.5px;
-    margin-bottom: 4px;
-    padding-bottom: 4px;
-  }
-
-  .score-row {
-    grid-template-columns: 15px minmax(0, 1fr) 24px;
-    gap: 3px;
-    min-height: 20px;
-    padding: 1px;
-  }
-
-  .score-rank { font-size: 9px; }
-  .score-name { font-size: 9px; }
-  .score-value { font-size: 11px; }
-
-  .footer {
-    left: 178px;
-    right: 12px;
-    font-size: 8px;
-    letter-spacing: 1px;
-  }
-
-  .question-panel { border-radius: 14px; }
-}
-
-/* Optimiert für PowerPoint 16:9 */
-@media (min-aspect-ratio: 16/10) and (min-width: 701px) {
-  .stage {
-    padding-left: clamp(255px, 21vw, 330px);
-  }
-
-  .question-panel,
-  .answer-panel {
-    min-width: 0;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: .01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: .01ms !important;
-  }
+@media(max-width:700px){
+ .stage{padding:2vh 3vw 4vh 3vw;grid-template-rows:auto auto minmax(0,1fr) auto}
+ .scoreboard{
+  position:relative;
+  top:auto;left:auto;width:100%;
+  padding:8px;margin:0;
+ }
+ .scoreboard h2{margin-bottom:5px}
+ .score-row{display:inline-grid;width:24%;font-size:10px;padding:4px;grid-template-columns:16px minmax(0,1fr)}
+ .score-points{grid-column:2}
+ .brand-title{font-size:22px}
+ .content{justify-content:start}
+ .question-card{padding:18px}
+ .reveals{max-height:35vh}
 }
 </style>
 </head>
-
 <body>
 <div class="stage">
 
-  <aside class="scoreboard" aria-label="Aktueller Punktestand">
-    <h2 class="scoreboard-title">PUNKTSTAND</h2>
-    <div id="scoreRows">
-      <div class="score-row"><span class="score-rank">1</span><span class="score-name">Franziska</span><span class="score-value">0</span></div>
-      <div class="score-row"><span class="score-rank">2</span><span class="score-name">Sebastian</span><span class="score-value">0</span></div>
-      <div class="score-row"><span class="score-rank">3</span><span class="score-name">Nils</span><span class="score-value">0</span></div>
-      <div class="score-row"><span class="score-rank">4</span><span class="score-name">Emma</span><span class="score-value">0</span></div>
-      <div class="score-row"><span class="score-rank">5</span><span class="score-name">Jarod</span><span class="score-value">0</span></div>
-      <div class="score-row"><span class="score-rank">6</span><span class="score-name">Jasmin</span><span class="score-value">0</span></div>
-      <div class="score-row"><span class="score-rank">7</span><span class="score-name">Jan</span><span class="score-value">0</span></div>
-      <div class="score-row"><span class="score-rank">8</span><span class="score-name">Horst</span><span class="score-value">0</span></div>
-    </div>
-  </aside>
+ <aside class="scoreboard">
+  <h2>RANGLISTE</h2>
+  <div id="scoreList"></div>
+ </aside>
 
-  <header class="logo">
-    <div class="logo-year">2026</div>
-    <div class="logo-subtitle">DAS QUIZ</div>
-  </header>
+ <header class="brand">
+  <div class="brand-title">THE LAST QUIZ</div>
+  <div class="brand-subtitle">OF THE YEAR · 2026</div>
+ </header>
 
-  <div class="quiz-info">
-    <div class="info-box" id="round">RUNDE 1</div>
-    <div class="info-box" id="questionNumber">FRAGE 1</div>
-  </div>
-
-  <main class="question-panel">
-    <div class="question-label">DIE AKTUELLE FRAGE</div>
-    <div class="question-text" id="questionText">
-      Willkommen zu 2026 – DAS QUIZ!
-    </div>
-  </main>
-
-  <section class="answer-panel" id="answerPanel">
-    <div class="answer-label">ANTWORT AUFGEDECKT</div>
-    <div class="player-name" id="playerName"></div>
-    <div class="player-answer" id="playerAnswer"></div>
+ <main class="content">
+  <section class="question-card">
+   <div class="question-label" id="questionLabel">RUNDE 1 · FRAGE 1</div>
+   <div class="question-text" id="questionText">Willkommen zu The Last Quiz of the Year!</div>
   </section>
 
-  <div class="error" id="error"></div>
+  <section class="reveals" id="reveals"></section>
+ </main>
 
-  <footer class="footer">
-    THE LAST QUIZ OF THE YEAR · 2026
-  </footer>
-
+ <footer class="footer">THE LAST QUIZ OF THE YEAR · 2026</footer>
 </div>
 
 <script>
-const SUPABASE_URL = "https://azdrffoiayeamfqcukju.supabase.co";
-const SUPABASE_KEY = "sb_publishable_pDR1cQGpYIeUmqCetdZpcw_SV0Uo5yI";
-const API_URL = SUPABASE_URL + "/functions/v1/quiz-api";
+const SUPABASE_URL="https://azdrffoiayeamfqcukju.supabase.co";
+const SUPABASE_KEY="sb_publishable_pDR1cQGpYIeUmqCetdZpcw_SV0Uo5yI";
+const API_URL=SUPABASE_URL+"/functions/v1/quiz-api";
 
-let previousReveal = "";
+let lastQuestionKey="";
+let lastRevealKey="";
 
-const DEFAULT_PLAYERS = [
-  "Franziska", "Sebastian", "Nils", "Emma",
-  "Jarod", "Jasmin", "Jan", "Horst"
-];
+const PLAYER_NAMES={
+ 1:"Franziska",
+ 2:"Sebastian",
+ 3:"Nils",
+ 4:"Emma",
+ 5:"Jarod",
+ 6:"Jasmin",
+ 7:"Jan",
+ 8:"Horst"
+};
 
-function escapeHtml(value) {
-  return String(value).replace(/[&<>"']/g, character => ({
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;",
-    '"': "&quot;",
-    "'": "&#039;"
-  })[character]);
-}
-
-function renderScoreboard(scores) {
-  const rows = DEFAULT_PLAYERS.map((defaultName, index) => {
-    const number = index + 1;
-    const player = Array.isArray(scores)
-      ? scores.find(item => Number(item.player_number) === number)
-      : null;
-
-    return {
-      number,
-      name: player?.player_name || defaultName,
-      score: Number(player?.score) || 0,
-      eliminated: !!player?.is_eliminated
-    };
+async function loadShowState(){
+ try{
+  const response=await fetch(API_URL,{
+   method:"POST",
+   headers:{
+    "Content-Type":"application/json",
+    "apikey":SUPABASE_KEY,
+    "Authorization":"Bearer "+SUPABASE_KEY
+   },
+   body:JSON.stringify({action:"get_show_state"})
   });
 
-  rows.sort((a, b) => b.score - a.score || a.number - b.number);
+  const data=await response.json();
 
-  document.getElementById("scoreRows").innerHTML = rows.map((player, index) => `
-    <div class="score-row${player.eliminated ? " eliminated" : ""}">
-      <span class="score-rank">${index + 1}.</span>
-      <span class="score-name">${escapeHtml(player.name)}</span>
-      <span class="score-value">${player.score}</span>
-    </div>
-  `).join("");
-}
-
-async function loadShow() {
-  try {
-    const response = await fetch(API_URL, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "apikey": SUPABASE_KEY,
-        "Authorization": "Bearer " + SUPABASE_KEY
-      },
-      body: JSON.stringify({
-        action: "get_show_state"
-      })
-    });
-
-    const data = await response.json();
-
-    if (!response.ok || data.success === false) {
-      throw new Error(data.error || "Showdaten konnten nicht geladen werden.");
-    }
-
-    const state = data.state || data.quiz_state || data;
-
-    renderScoreboard(data.scores || state.scores || []);
-
-    document.getElementById("round").textContent =
-      "RUNDE " + (state.round_number ?? 1);
-
-    document.getElementById("questionNumber").textContent =
-      "FRAGE " + (state.question_number ?? 1);
-
-    document.getElementById("questionText").textContent =
-      state.question_text || "Die nächste Frage kommt gleich!";
-
-    const reveal =
-      data.revealed_answer ||
-      data.revealed ||
-      data.answer ||
-      null;
-
-    const panel = document.getElementById("answerPanel");
-
-    if (reveal && (reveal.player_name || reveal.answer)) {
-      const revealKey =
-        (reveal.player_number ?? "") + "|" +
-        (reveal.player_name ?? "") + "|" +
-        (reveal.answer ?? "");
-
-      document.getElementById("playerName").textContent =
-        reveal.player_name || "";
-
-      document.getElementById("playerAnswer").textContent =
-        reveal.answer || "";
-
-      if (revealKey !== previousReveal) {
-        panel.classList.remove("visible");
-        void panel.offsetWidth;
-        panel.classList.add("visible");
-        previousReveal = revealKey;
-      }
-    } else {
-      panel.classList.remove("visible");
-      previousReveal = "";
-    }
-
-    document.getElementById("error").textContent = "";
-
-  } catch (error) {
-    document.getElementById("error").textContent =
-      "Verbindung wird wiederhergestellt ...";
-    console.error(error);
+  if(!response.ok||data.success===false){
+   throw new Error(data.error||"Showstatus konnte nicht geladen werden.");
   }
+
+  renderQuestion(data);
+  renderScores(data.scores||[]);
+  renderReveals(data);
+
+ }catch(error){
+  console.error("Show-Aktualisierung:",error);
+ }
 }
 
-loadShow();
-setInterval(loadShow, 1000);
+function renderQuestion(data){
+ const round=Number(data.round_number||1);
+ const question=Number(data.question_number||1);
+ const questionKey=round+"-"+question;
+
+ document.getElementById("questionLabel").textContent=
+  "RUNDE "+round+" · FRAGE "+question;
+
+ document.getElementById("questionText").textContent=
+  data.question_text||"Die nächste Frage kommt gleich!";
+
+ if(lastQuestionKey&&lastQuestionKey!==questionKey){
+  document.getElementById("reveals").innerHTML="";
+  lastRevealKey="";
+ }
+
+ lastQuestionKey=questionKey;
+}
+
+function renderScores(scores){
+ const list=document.getElementById("scoreList");
+ const sorted=[...scores].sort((a,b)=>Number(b.score)-Number(a.score));
+ list.innerHTML="";
+
+ sorted.forEach((player,index)=>{
+  const row=document.createElement("div");
+  row.className="score-row"+(player.is_eliminated?" eliminated":"");
+
+  const rank=document.createElement("span");
+  rank.className="score-rank";
+  rank.textContent=(index+1)+".";
+
+  const name=document.createElement("span");
+  name.className="score-name";
+  name.textContent=player.player_name||PLAYER_NAMES[player.player_number]||"Kandidat";
+
+  const points=document.createElement("span");
+  points.className="score-points";
+  points.textContent=(player.score??0)+" P";
+
+  row.append(rank,name,points);
+  list.appendChild(row);
+ });
+}
+
+function renderReveals(data){
+ const reveals=Array.isArray(data.revealed_answers)
+  ?data.revealed_answers
+  :(data.revealed_answer?[data.revealed_answer]:[]);
+
+ const revealKey=reveals
+  .map(a=>Number(a.player_number))
+  .sort((a,b)=>a-b)
+  .join(",");
+
+ if(revealKey===lastRevealKey)return;
+
+ const container=document.getElementById("reveals");
+ container.innerHTML="";
+
+ reveals
+  .sort((a,b)=>Number(a.player_number)-Number(b.player_number))
+  .forEach(answer=>{
+   const card=document.createElement("div");
+   card.className="reveal-card";
+
+   const name=document.createElement("div");
+   name.className="reveal-name";
+   name.textContent=
+    answer.player_name||
+    PLAYER_NAMES[answer.player_number]||
+    "Kandidat "+answer.player_number;
+
+   const text=document.createElement("div");
+   text.className="reveal-answer";
+   text.textContent=answer.answer;
+
+   card.append(name,text);
+   container.appendChild(card);
+  });
+
+ lastRevealKey=revealKey;
+}
+
+loadShowState();
+setInterval(loadShowState,1000);
 </script>
 </body>
 </html>
