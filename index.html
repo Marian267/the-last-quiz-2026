@@ -138,7 +138,11 @@
     <p id="answerStatus" class="status"></p>
   </section>
 </main>
-
+  
+setInterval(() => {
+  if (playerToken) refreshQuestion();
+}, 3000);
+  
 <script>
 const SUPABASE_URL = "https://azdrffoiayeamfqcukju.supabase.co";
 
