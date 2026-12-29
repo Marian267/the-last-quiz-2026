@@ -405,6 +405,77 @@ body::after {
   bottom: 5vh;
 }
 
+/* DAUERHAFTE PUNKTEÜBERSICHT */
+.scoreboard {
+  position: fixed;
+  top: 22px;
+  left: 22px;
+  z-index: 20;
+  width: 235px;
+  padding: 14px 15px 13px;
+  color: #fff;
+  background: linear-gradient(145deg, rgba(13,42,72,.96), rgba(3,14,29,.97));
+  border: 2px solid #d9ad48;
+  border-radius: 13px;
+  box-shadow:
+    0 0 0 3px rgba(18,53,85,.8),
+    0 10px 28px #000b,
+    0 0 20px rgba(255,190,60,.18),
+    inset 0 1px 10px #ffffff12;
+  backdrop-filter: blur(8px);
+}
+
+.scoreboard-title {
+  margin: 0 0 9px;
+  padding-bottom: 8px;
+  text-align: center;
+  color: var(--gold-light);
+  font-size: 15px;
+  font-weight: 1000;
+  letter-spacing: 3px;
+  border-bottom: 1px solid rgba(255,198,66,.55);
+  text-shadow: 0 0 10px rgba(255,190,50,.35);
+}
+
+.score-row {
+  display: grid;
+  grid-template-columns: 23px minmax(0, 1fr) 42px;
+  align-items: center;
+  gap: 7px;
+  min-height: 27px;
+  padding: 3px 5px;
+  border-bottom: 1px solid rgba(255,255,255,.07);
+}
+
+.score-row:last-child {
+  border-bottom: 0;
+}
+
+.score-rank {
+  color: #d9ad48;
+  font-size: 12px;
+  font-weight: 900;
+  text-align: center;
+}
+
+.score-name {
+  overflow: hidden;
+  color: #edf5ff;
+  font-size: 13px;
+  font-weight: 800;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.score-value {
+  color: var(--gold-light);
+  font-size: 16px;
+  font-weight: 1000;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 0 8px rgba(255,190,50,.3);
+}
+
 /* Kleine Bildschirme */
 @media (max-height: 650px) {
   .logo { margin-bottom: 2vh; }
@@ -412,6 +483,35 @@ body::after {
   .logo-subtitle { font-size: 22px; }
   .question-panel { min-height: 150px; padding: 20px; }
   .answer-panel { margin-top: 2vh; padding: 15px; }
+}
+
+@media (max-width: 700px) {
+  .scoreboard {
+    top: 10px;
+    left: 10px;
+    width: 165px;
+    padding: 8px 9px;
+    border-width: 1px;
+    border-radius: 9px;
+  }
+
+  .scoreboard-title {
+    font-size: 11px;
+    letter-spacing: 2px;
+    margin-bottom: 5px;
+    padding-bottom: 5px;
+  }
+
+  .score-row {
+    grid-template-columns: 17px minmax(0, 1fr) 28px;
+    gap: 4px;
+    min-height: 21px;
+    padding: 2px;
+  }
+
+  .score-rank { font-size: 10px; }
+  .score-name { font-size: 10px; }
+  .score-value { font-size: 12px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -428,6 +528,20 @@ body::after {
 
 <body>
 <div class="stage">
+
+  <aside class="scoreboard" aria-label="Aktueller Punktestand">
+    <h2 class="scoreboard-title">PUNKTSTAND</h2>
+    <div id="scoreRows">
+      <div class="score-row"><span class="score-rank">1</span><span class="score-name">Franziska</span><span class="score-value">0</span></div>
+      <div class="score-row"><span class="score-rank">2</span><span class="score-name">Sebastian</span><span class="score-value">0</span></div>
+      <div class="score-row"><span class="score-rank">3</span><span class="score-name">Nils</span><span class="score-value">0</span></div>
+      <div class="score-row"><span class="score-rank">4</span><span class="score-name">Emma</span><span class="score-value">0</span></div>
+      <div class="score-row"><span class="score-rank">5</span><span class="score-name">Jarod</span><span class="score-value">0</span></div>
+      <div class="score-row"><span class="score-rank">6</span><span class="score-name">Jasmin</span><span class="score-value">0</span></div>
+      <div class="score-row"><span class="score-rank">7</span><span class="score-name">Jan</span><span class="score-value">0</span></div>
+      <div class="score-row"><span class="score-rank">8</span><span class="score-name">Horst</span><span class="score-value">0</span></div>
+    </div>
+  </aside>
 
   <header class="logo">
     <div class="logo-year">2026</div>
@@ -467,6 +581,62 @@ const API_URL = SUPABASE_URL + "/functions/v1/quiz-api";
 
 let previousReveal = "";
 
+const DEFAULT_PLAYERS = [
+  "Franziska", "Sebastian", "Nils", "Emma",
+  "Jarod", "Jasmin", "Jan", "Horst"
+];
+
+function renderScoreboard(scores) {
+  const scoreMap = new Map();
+
+  if (Array.isArray(scores)) {
+    scores.forEach(item => {
+      const number = Number(item.player_number);
+
+      if (number >= 1 && number <= 8) {
+        scoreMap.set(number, {
+          name: item.player_name || DEFAULT_PLAYERS[number - 1],
+          score: Number(item.score) || 0
+        });
+      }
+    });
+  }
+
+  const rows = DEFAULT_PLAYERS.map((defaultName, index) => {
+    const number = index + 1;
+    const player = scoreMap.get(number) || {
+      name: defaultName,
+      score: 0
+    };
+
+    return {
+      number,
+      name: player.name,
+      score: player.score
+    };
+  });
+
+  rows.sort((a, b) => b.score - a.score || a.number - b.number);
+
+  document.getElementById("scoreRows").innerHTML = rows.map((player, index) => `
+    <div class="score-row">
+      <span class="score-rank">${index + 1}.</span>
+      <span class="score-name">${escapeHtml(player.name)}</span>
+      <span class="score-value">${player.score}</span>
+    </div>
+  `).join("");
+}
+
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, character => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#039;"
+  })[character]);
+}
+
 async function loadShow() {
   try {
     const response = await fetch(API_URL, {
@@ -488,6 +658,9 @@ async function loadShow() {
     }
 
     const state = data.state || data.quiz_state || data;
+
+    // Punktetafel aktualisieren
+    renderScoreboard(data.scores || state.scores || []);
 
     document.getElementById("round").textContent =
       "RUNDE " + (state.round_number ?? 1);
