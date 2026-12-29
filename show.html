@@ -254,7 +254,7 @@ body::after {
     0 0 15px rgba(255,195,70,.12);
 }
 
-/* FRAGE MIT LEUCHTENDEM GOLDRAHMEN */
+/* FRAGE – FESTER GOLDENER RAHMEN OHNE ANIMATION */
 .question-panel {
   width: min(1050px, 90vw);
   min-height: 210px;
@@ -267,33 +267,13 @@ body::after {
   position: relative;
   background:
     linear-gradient(145deg, #153d66, #071a34 65%, #102e50);
-  border: 3px solid #e6c36b;
+  border: 3px solid #d9ad48;
   border-radius: 22px;
   box-shadow:
     0 0 0 4px #163c62,
-    0 0 18px rgba(255,190,60,.35),
-    0 0 45px rgba(255,190,60,.15),
+    0 0 22px rgba(255,190,60,.18),
     0 18px 35px #000b,
     inset 0 2px 15px #ffffff20;
-  animation: questionFrame 4s ease-in-out infinite alternate;
-}
-
-@keyframes questionFrame {
-  from {
-    box-shadow:
-      0 0 0 4px #163c62,
-      0 0 18px rgba(255,190,60,.25),
-      0 18px 35px #000b,
-      inset 0 2px 15px #ffffff20;
-  }
-  to {
-    box-shadow:
-      0 0 0 4px #163c62,
-      0 0 35px rgba(255,190,60,.5),
-      0 0 55px rgba(255,190,60,.18),
-      0 18px 35px #000b,
-      inset 0 2px 15px #ffffff20;
-  }
 }
 
 .question-label {
