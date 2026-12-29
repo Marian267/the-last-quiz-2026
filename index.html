@@ -138,11 +138,6 @@
     <p id="answerStatus" class="status"></p>
   </section>
 </main>
-  
-setInterval(() => {
-  if (playerToken) refreshQuestion();
-}, 3000);
-  
 <script>
 const SUPABASE_URL = "https://azdrffoiayeamfqcukju.supabase.co";
 
@@ -303,7 +298,10 @@ async function submitAnswer() {
     button.disabled = false;
   }
 }
-
+  // Kandidatenseite alle 3 Sekunden aktualisieren
+setInterval(() => {
+  if (playerToken) refreshQuestion();
+}, 3000);
 </script>
 </body>
 </html>
