@@ -4,107 +4,275 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>The Last Quiz – Show</title>
+<title>2026 – DAS QUIZ</title>
+
 <style>
-* { box-sizing: border-box; }
+* {
+  box-sizing: border-box;
+}
+
+:root {
+  --gold: #ffc642;
+  --gold-light: #fff0a6;
+  --blue: #061b38;
+  --blue-light: #164b80;
+}
+
+html, body {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  font-family: Arial, Helvetica, sans-serif;
+  color: white;
+  background: #020914;
+}
 
 body {
-  margin: 0;
-  min-height: 100vh;
-  background: #080b12;
-  color: white;
-  font-family: Arial, sans-serif;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(255,190,55,.42), transparent 34%),
+    radial-gradient(ellipse at 15% 15%, rgba(255,220,130,.18), transparent 25%),
+    radial-gradient(ellipse at 85% 15%, rgba(255,220,130,.18), transparent 25%),
+    linear-gradient(180deg, #102d50 0%, #061a35 52%, #020914 100%);
+}
+
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(115deg, transparent 20%, rgba(255,225,145,.13) 49%, transparent 55%),
+    linear-gradient(65deg, transparent 20%, rgba(255,225,145,.12) 49%, transparent 55%);
+  animation: lights 7s ease-in-out infinite alternate;
+}
+
+@keyframes lights {
+  from { opacity: .35; }
+  to { opacity: 1; }
+}
+
+.stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
   display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: center;
+  padding: 3vh 5vw;
+}
+
+.logo {
   text-align: center;
+  margin-top: 1vh;
+  margin-bottom: 4vh;
+  filter: drop-shadow(0 8px 18px rgba(0,0,0,.7));
 }
 
-main {
-  width: 90%;
-  max-width: 1200px;
+.logo-year {
+  font-size: clamp(70px, 12vw, 155px);
+  line-height: .85;
+  font-weight: 1000;
+  letter-spacing: -7px;
+  background: linear-gradient(
+    180deg,
+    #fff4ad 0%,
+    #ffda59 22%,
+    #f6a900 52%,
+    #b76a00 75%,
+    #ffe68b 100%
+  );
+  color: transparent;
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-stroke: 2px #8b5a0b;
+  text-shadow: 0 5px 0 #754300, 0 10px 18px #000;
 }
 
-.brand {
-  color: #e6b84a;
-  letter-spacing: 7px;
-  font-size: 18px;
-  font-weight: bold;
-  margin-bottom: 50px;
+.logo-subtitle {
+  display: inline-block;
+  margin-top: 12px;
+  padding: 7px 28px;
+  font-size: clamp(20px, 3.2vw, 42px);
+  font-weight: 900;
+  letter-spacing: 5px;
+  color: #f5f8ff;
+  background: linear-gradient(180deg, #55718e, #10243b 55%, #071326);
+  border: 2px solid #a9c5df;
+  border-radius: 8px;
+  box-shadow: 0 5px 15px #000;
 }
 
-.round {
-  color: #9da7b8;
-  font-size: 22px;
-  margin-bottom: 20px;
+.quiz-info {
+  display: flex;
+  justify-content: center;
+  gap: 18px;
+  margin-bottom: 3vh;
 }
 
-.question {
-  font-size: clamp(32px, 5vw, 64px);
-  font-weight: bold;
-  line-height: 1.25;
-  margin-bottom: 55px;
+.info-box {
+  min-width: 150px;
+  padding: 12px 25px;
+  text-align: center;
+  font-size: clamp(15px, 2vw, 23px);
+  font-weight: 900;
+  color: var(--gold-light);
+  background: linear-gradient(180deg, #17416b, #071b35);
+  border: 1px solid #d5a84c;
+  border-radius: 9px;
+  box-shadow: 0 5px 15px #0008;
 }
 
-.status {
-  color: #9da7b8;
-  font-size: 24px;
+.question-panel {
+  width: min(1050px, 90vw);
+  min-height: 210px;
+  padding: 35px 45px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  background: linear-gradient(145deg, #153d66, #071a34 65%, #102e50);
+  border: 3px solid #b6d2e8;
+  border-radius: 22px;
+  box-shadow:
+    0 0 0 4px #163c62,
+    0 0 30px rgba(255,190,60,.25),
+    0 18px 35px #000b,
+    inset 0 2px 15px #ffffff20;
 }
 
-.answer {
-  display: none;
-  margin: 35px auto 0;
-  padding: 35px;
-  border: 2px solid #e6b84a;
-  border-radius: 18px;
-  background: #151b28;
-  max-width: 900px;
-  animation: appear .5s ease-out;
-}
-
-.answer-name {
-  color: #e6b84a;
-  font-size: 25px;
+.question-label {
   margin-bottom: 18px;
+  color: var(--gold);
+  font-size: 16px;
+  font-weight: 900;
+  letter-spacing: 5px;
 }
 
-.answer-text {
-  font-size: clamp(30px, 5vw, 58px);
-  font-weight: bold;
-  overflow-wrap: anywhere;
+.question-text {
+  font-size: clamp(28px, 4vw, 55px);
+  font-weight: 800;
+  line-height: 1.2;
+  text-shadow: 0 4px 8px #000;
 }
 
-@keyframes appear {
-  from { opacity: 0; transform: translateY(20px); }
-  to { opacity: 1; transform: translateY(0); }
+.answer-panel {
+  width: min(850px, 85vw);
+  margin-top: 4vh;
+  padding: 25px;
+  text-align: center;
+  background: linear-gradient(145deg, #102f52, #06152b);
+  border: 2px solid var(--gold);
+  border-radius: 18px;
+  box-shadow: 0 0 35px #e9a92a44, 0 12px 30px #000a;
+  opacity: 0;
+  transform: translateY(35px) scale(.96);
+  transition: opacity .8s ease, transform .8s ease;
+}
+
+.answer-panel.visible {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+.answer-label {
+  color: var(--gold);
+  font-size: 17px;
+  font-weight: 900;
+  letter-spacing: 5px;
+  margin-bottom: 12px;
+}
+
+.player-name {
+  font-size: clamp(30px, 5vw, 62px);
+  font-weight: 1000;
+  text-transform: uppercase;
+  text-shadow: 0 4px 12px #000;
+}
+
+.player-answer {
+  margin-top: 12px;
+  color: var(--gold-light);
+  font-size: clamp(27px, 4vw, 48px);
+  font-weight: 900;
+}
+
+.footer {
+  position: absolute;
+  bottom: 2vh;
+  color: #9eb5cf;
+  font-size: 12px;
+  letter-spacing: 4px;
+  opacity: .7;
+}
+
+.error {
+  color: #ffaaaa;
+  font-size: 14px;
+  position: absolute;
+  bottom: 5vh;
+}
+
+@media (max-height: 650px) {
+  .logo { margin-bottom: 2vh; }
+  .logo-year { font-size: 75px; }
+  .logo-subtitle { font-size: 22px; }
+  .question-panel { min-height: 150px; padding: 20px; }
+  .answer-panel { margin-top: 2vh; padding: 15px; }
 }
 </style>
 </head>
+
 <body>
+<div class="stage">
 
-<main>
-  <div class="brand">THE LAST QUIZ OF THE YEAR</div>
-  <div class="round" id="round">RUNDE 1 · FRAGE 1</div>
-  <div class="question" id="question">Das Quiz beginnt gleich.</div>
-  <div class="status" id="status">Warte auf die nächste Frage ...</div>
+  <header class="logo">
+    <div class="logo-year">2026</div>
+    <div class="logo-subtitle">DAS QUIZ</div>
+  </header>
 
-  <div class="answer" id="answer">
-    <div class="answer-name" id="answerName"></div>
-    <div class="answer-text" id="answerText"></div>
+  <div class="quiz-info">
+    <div class="info-box" id="round">RUNDE 1</div>
+    <div class="info-box" id="questionNumber">FRAGE 1</div>
   </div>
-</main>
+
+  <main class="question-panel">
+    <div class="question-label">DIE AKTUELLE FRAGE</div>
+    <div class="question-text" id="questionText">
+      Willkommen zu 2026 – DAS QUIZ!
+    </div>
+  </main>
+
+  <section class="answer-panel" id="answerPanel">
+    <div class="answer-label">ANTWORT AUFGEDECKT</div>
+    <div class="player-name" id="playerName"></div>
+    <div class="player-answer" id="playerAnswer"></div>
+  </section>
+
+  <div class="error" id="error"></div>
+
+  <footer class="footer">
+    THE LAST QUIZ OF THE YEAR · 2026
+  </footer>
+
+</div>
 
 <script>
-const API_URL =
-  "https://azdrffoiayeamfqcukju.supabase.co/functions/v1/quiz-api";
+const SUPABASE_URL = "https://azdrffoiayeamfqcukju.supabase.co";
+const SUPABASE_KEY = "sb_publishable_pDR1cQGpYIeUmqCetdZpcw_SV0Uo5yI";
+const API_URL = SUPABASE_URL + "/functions/v1/quiz-api";
 
-async function refreshShow() {
+let previousReveal = "";
+
+async function loadShow() {
   try {
     const response = await fetch(API_URL, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        "apikey": "sb_publishable_pDR1cQGpYIeUmqCetdZpcw_SV0Uo5yI"
+        "apikey": SUPABASE_KEY,
+        "Authorization": "Bearer " + SUPABASE_KEY
       },
       body: JSON.stringify({
         action: "get_show_state"
@@ -113,40 +281,63 @@ async function refreshShow() {
 
     const data = await response.json();
 
-    if (!data.success) return;
-
-    document.getElementById("round").textContent =
-      `RUNDE ${data.round_number} · FRAGE ${data.question_number}`;
-
-    document.getElementById("question").textContent =
-      data.question_text;
-
-    const answerBox = document.getElementById("answer");
-    const status = document.getElementById("status");
-
-    if (data.revealed_answer) {
-      document.getElementById("answerName").textContent =
-        data.revealed_answer.player_name;
-
-      document.getElementById("answerText").textContent =
-        data.revealed_answer.answer;
-
-      answerBox.style.display = "block";
-      status.style.display = "none";
-    } else {
-      answerBox.style.display = "none";
-      status.style.display = "block";
-      status.textContent = "Die Antwort wird noch nicht aufgedeckt.";
+    if (!response.ok || data.success === false) {
+      throw new Error(data.error || "Showdaten konnten nicht geladen werden.");
     }
 
+    const state = data.state || data.quiz_state || data;
+
+    document.getElementById("round").textContent =
+      "RUNDE " + (state.round_number ?? 1);
+
+    document.getElementById("questionNumber").textContent =
+      "FRAGE " + (state.question_number ?? 1);
+
+    document.getElementById("questionText").textContent =
+      state.question_text || "Die nächste Frage kommt gleich!";
+
+    const reveal =
+      data.revealed_answer ||
+      data.revealed ||
+      data.answer ||
+      null;
+
+    const panel = document.getElementById("answerPanel");
+
+    if (reveal && (reveal.player_name || reveal.answer)) {
+      const revealKey =
+        (reveal.player_number ?? "") + "|" +
+        (reveal.player_name ?? "") + "|" +
+        (reveal.answer ?? "");
+
+      document.getElementById("playerName").textContent =
+        reveal.player_name || "";
+
+      document.getElementById("playerAnswer").textContent =
+        reveal.answer || "";
+
+      if (revealKey !== previousReveal) {
+        panel.classList.remove("visible");
+        void panel.offsetWidth;
+        panel.classList.add("visible");
+        previousReveal = revealKey;
+      }
+    } else {
+      panel.classList.remove("visible");
+      previousReveal = "";
+    }
+
+    document.getElementById("error").textContent = "";
+
   } catch (error) {
-    console.error("Show-Aktualisierung fehlgeschlagen:", error);
+    document.getElementById("error").textContent =
+      "Verbindung wird wiederhergestellt ...";
+    console.error(error);
   }
 }
 
-refreshShow();
-setInterval(refreshShow, 1000);
+loadShow();
+setInterval(loadShow, 1000);
 </script>
-
 </body>
 </html>
