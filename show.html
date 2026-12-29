@@ -55,10 +55,7 @@ body{
 .score-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .score-points{font-weight:bold;color:#f1d78f}
 .score-row.eliminated{opacity:.42;text-decoration:line-through}
-.brand{
- text-align:center;
- align-self:start;
-}
+.brand{text-align:center;align-self:start}
 .brand-title{
  color:#e7c66d;
  font-size:clamp(22px,3vw,48px);
@@ -74,6 +71,7 @@ body{
 }
 .content{
  min-height:0;
+ min-width:0;
  display:flex;
  flex-direction:column;
  justify-content:center;
@@ -81,9 +79,12 @@ body{
  gap:2vh;
 }
 .question-card{
+ flex:0 0 auto;
  width:100%;
  max-width:1100px;
- padding:clamp(20px,3vw,45px);
+ max-height:35%;
+ overflow:hidden;
+ padding:clamp(16px,2.4vw,36px);
  background:linear-gradient(145deg,rgba(26,39,64,.96),rgba(8,14,27,.98));
  border:1px solid rgba(218,180,91,.7);
  border-radius:20px;
@@ -95,25 +96,36 @@ body{
  font-size:clamp(12px,1.1vw,17px);
  letter-spacing:4px;
  text-transform:uppercase;
- margin-bottom:18px;
+ margin-bottom:14px;
 }
 .question-text{
- font-size:clamp(24px,3.2vw,52px);
+ font-size:clamp(22px,3vw,48px);
  font-weight:bold;
- line-height:1.2;
+ line-height:1.15;
  overflow-wrap:anywhere;
 }
 .reveals{
+ flex:1 1 0;
+ min-height:0;
  width:100%;
- max-width:1000px;
- display:flex;
- flex-direction:column;
- gap:12px;
- max-height:40vh;
- overflow-y:auto;
+ max-width:1100px;
+ display:grid;
+ grid-template-columns:1fr;
+ grid-template-rows:repeat(8,minmax(0,1fr));
+ gap:8px;
+ overflow:hidden;
+ align-content:stretch;
 }
 .reveal-card{
- padding:16px 22px;
+ min-width:0;
+ min-height:0;
+ display:flex;
+ flex-direction:column;
+ justify-content:center;
+ align-items:center;
+ text-align:center;
+ overflow:hidden;
+ padding:clamp(5px,1vw,14px) clamp(8px,1.4vw,20px);
  background:linear-gradient(110deg,rgba(30,48,75,.98),rgba(13,22,39,.98));
  border:1px solid #d6ad4f;
  border-radius:12px;
@@ -121,17 +133,57 @@ body{
  animation:appear .35s ease-out;
 }
 .reveal-name{
+ flex:0 0 auto;
  color:#e7c66d;
- font-size:clamp(13px,1.2vw,19px);
+ font-size:clamp(11px,1.1vw,17px);
  font-weight:bold;
  letter-spacing:2px;
- margin-bottom:7px;
+ margin-bottom:5px;
 }
 .reveal-answer{
- font-size:clamp(19px,2vw,32px);
+ min-width:0;
+ max-width:100%;
+ font-size:clamp(15px,2vw,30px);
  font-weight:bold;
- line-height:1.2;
+ line-height:1.15;
  overflow-wrap:anywhere;
+ word-break:normal;
+}
+.reveals.count-1{grid-template-columns:1fr;grid-template-rows:1fr}
+.reveals.count-1 .reveal-name{font-size:clamp(17px,1.7vw,25px)}
+.reveals.count-1 .reveal-answer{font-size:clamp(26px,3.2vw,48px)}
+.reveals.count-2{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:1fr}
+.reveals.count-2 .reveal-answer{font-size:clamp(21px,2.5vw,38px)}
+.reveals.count-3,.reveals.count-4{
+ grid-template-columns:repeat(2,minmax(0,1fr));
+ grid-template-rows:repeat(2,minmax(0,1fr));
+}
+.reveals.count-3 .reveal-answer,
+.reveals.count-4 .reveal-answer{font-size:clamp(18px,2vw,29px)}
+.reveals.count-5,.reveals.count-6,
+.reveals.count-7,.reveals.count-8{
+ grid-template-columns:repeat(2,minmax(0,1fr));
+ grid-template-rows:repeat(4,minmax(0,1fr));
+}
+.reveals.count-5 .reveal-card,
+.reveals.count-6 .reveal-card,
+.reveals.count-7 .reveal-card,
+.reveals.count-8 .reveal-card{
+ padding:5px 9px;
+}
+.reveals.count-5 .reveal-name,
+.reveals.count-6 .reveal-name,
+.reveals.count-7 .reveal-name,
+.reveals.count-8 .reveal-name{
+ font-size:clamp(10px,.9vw,14px);
+ margin-bottom:3px;
+}
+.reveals.count-5 .reveal-answer,
+.reveals.count-6 .reveal-answer,
+.reveals.count-7 .reveal-answer,
+.reveals.count-8 .reveal-answer{
+ font-size:clamp(13px,1.45vw,22px);
+ line-height:1.1;
 }
 @keyframes appear{
  from{opacity:0;transform:translateY(12px)}
@@ -144,66 +196,65 @@ body{
  letter-spacing:3px;
 }
 @media(max-width:700px){
- .stage{padding:2vh 3vw 4vh 3vw;grid-template-rows:auto auto minmax(0,1fr) auto}
+ .stage{
+  padding:2vh 3vw 4vh;
+  grid-template-rows:auto auto minmax(0,1fr) auto;
+ }
  .scoreboard{
   position:relative;
   top:auto;left:auto;width:100%;
   padding:8px;margin:0;
  }
  .scoreboard h2{margin-bottom:5px}
- .score-row{display:inline-grid;width:24%;font-size:10px;padding:4px;grid-template-columns:16px minmax(0,1fr)}
+ .score-row{
+  display:inline-grid;width:24%;
+  font-size:10px;padding:4px;
+  grid-template-columns:16px minmax(0,1fr);
+ }
  .score-points{grid-column:2}
  .brand-title{font-size:22px}
- .content{justify-content:start}
- .question-card{padding:18px}
- .reveals{max-height:35vh}
+ .content{justify-content:center;gap:1vh}
+ .question-card{padding:12px;max-height:30%}
+ .question-text{font-size:clamp(18px,5vw,30px)}
+ .reveals.count-2{grid-template-columns:1fr;grid-template-rows:repeat(2,minmax(0,1fr))}
+ .reveals.count-3,.reveals.count-4,
+ .reveals.count-5,.reveals.count-6,
+ .reveals.count-7,.reveals.count-8{
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  grid-template-rows:repeat(4,minmax(0,1fr));
+ }
 }
 </style>
 </head>
 <body>
 <div class="stage">
-
  <aside class="scoreboard">
   <h2>RANGLISTE</h2>
   <div id="scoreList"></div>
  </aside>
-
  <header class="brand">
   <div class="brand-title">THE LAST QUIZ</div>
   <div class="brand-subtitle">OF THE YEAR · 2026</div>
  </header>
-
  <main class="content">
   <section class="question-card">
    <div class="question-label" id="questionLabel">RUNDE 1 · FRAGE 1</div>
    <div class="question-text" id="questionText">Willkommen zu The Last Quiz of the Year!</div>
   </section>
-
   <section class="reveals" id="reveals"></section>
  </main>
-
  <footer class="footer">THE LAST QUIZ OF THE YEAR · 2026</footer>
 </div>
-
 <script>
 const SUPABASE_URL="https://azdrffoiayeamfqcukju.supabase.co";
 const SUPABASE_KEY="sb_publishable_pDR1cQGpYIeUmqCetdZpcw_SV0Uo5yI";
 const API_URL=SUPABASE_URL+"/functions/v1/quiz-api";
-
 let lastQuestionKey="";
 let lastRevealKey="";
-
 const PLAYER_NAMES={
- 1:"Franziska",
- 2:"Sebastian",
- 3:"Nils",
- 4:"Emma",
- 5:"Jarod",
- 6:"Jasmin",
- 7:"Jan",
- 8:"Horst"
+ 1:"Franziska",2:"Sebastian",3:"Nils",4:"Emma",
+ 5:"Jarod",6:"Jasmin",7:"Jan",8:"Horst"
 };
-
 async function loadShowState(){
  try{
   const response=await fetch(API_URL,{
@@ -215,106 +266,79 @@ async function loadShowState(){
    },
    body:JSON.stringify({action:"get_show_state"})
   });
-
   const data=await response.json();
-
   if(!response.ok||data.success===false){
    throw new Error(data.error||"Showstatus konnte nicht geladen werden.");
   }
-
   renderQuestion(data);
   renderScores(data.scores||[]);
   renderReveals(data);
-
- }catch(error){
-  console.error("Show-Aktualisierung:",error);
- }
+ }catch(error){console.error("Show-Aktualisierung:",error)}
 }
-
 function renderQuestion(data){
  const round=Number(data.round_number||1);
  const question=Number(data.question_number||1);
  const questionKey=round+"-"+question;
-
  document.getElementById("questionLabel").textContent=
   "RUNDE "+round+" · FRAGE "+question;
-
  document.getElementById("questionText").textContent=
   data.question_text||"Die nächste Frage kommt gleich!";
-
  if(lastQuestionKey&&lastQuestionKey!==questionKey){
   document.getElementById("reveals").innerHTML="";
   lastRevealKey="";
  }
-
  lastQuestionKey=questionKey;
 }
-
 function renderScores(scores){
  const list=document.getElementById("scoreList");
  const sorted=[...scores].sort((a,b)=>Number(b.score)-Number(a.score));
  list.innerHTML="";
-
  sorted.forEach((player,index)=>{
   const row=document.createElement("div");
   row.className="score-row"+(player.is_eliminated?" eliminated":"");
-
   const rank=document.createElement("span");
   rank.className="score-rank";
   rank.textContent=(index+1)+".";
-
   const name=document.createElement("span");
   name.className="score-name";
   name.textContent=player.player_name||PLAYER_NAMES[player.player_number]||"Kandidat";
-
   const points=document.createElement("span");
   points.className="score-points";
   points.textContent=(player.score??0)+" P";
-
   row.append(rank,name,points);
   list.appendChild(row);
  });
 }
-
 function renderReveals(data){
  const reveals=Array.isArray(data.revealed_answers)
-  ?data.revealed_answers
+  ?[...data.revealed_answers]
   :(data.revealed_answer?[data.revealed_answer]:[]);
-
  const revealKey=reveals
   .map(a=>Number(a.player_number))
-  .sort((a,b)=>a-b)
-  .join(",");
-
- if(revealKey===lastRevealKey)return;
-
+  .sort((a,b)=>a-b).join(",");
  const container=document.getElementById("reveals");
+ if(revealKey===lastRevealKey){
+  container.className="reveals"+(reveals.length?" count-"+reveals.length:"");
+  return;
+ }
  container.innerHTML="";
-
- reveals
-  .sort((a,b)=>Number(a.player_number)-Number(b.player_number))
+ container.className="reveals"+(reveals.length?" count-"+reveals.length:"");
+ reveals.sort((a,b)=>Number(a.player_number)-Number(b.player_number))
   .forEach(answer=>{
    const card=document.createElement("div");
    card.className="reveal-card";
-
    const name=document.createElement("div");
    name.className="reveal-name";
-   name.textContent=
-    answer.player_name||
-    PLAYER_NAMES[answer.player_number]||
-    "Kandidat "+answer.player_number;
-
+   name.textContent=answer.player_name||
+    PLAYER_NAMES[answer.player_number]||"Kandidat "+answer.player_number;
    const text=document.createElement("div");
    text.className="reveal-answer";
    text.textContent=answer.answer;
-
    card.append(name,text);
    container.appendChild(card);
   });
-
  lastRevealKey=revealKey;
 }
-
 loadShowState();
 setInterval(loadShowState,1000);
 </script>
