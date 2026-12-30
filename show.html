@@ -109,6 +109,31 @@ body{
  margin-bottom:14px;
 }
 
+.question-image{
+ display:none;
+ flex:0 1 auto;
+ max-width:100%;
+ max-height:32vh;
+ width:auto;
+ height:auto;
+ object-fit:contain;
+ border-radius:10px;
+ margin:0 auto 16px;
+}
+
+.question-card.has-image{
+ max-height:65%;
+ padding:clamp(12px,1.8vw,26px);
+}
+
+.question-card.has-image .question-image{
+ display:block;
+}
+
+.question-card.has-image .question-text{
+ font-size:clamp(18px,2vw,32px);
+}
+
 .question-text{
  width:100%;
  min-width:0;
@@ -233,8 +258,11 @@ body{
  .brand-title{font-size:22px}
  .content{justify-content:center;gap:1vh}
  .question-card{padding:12px;max-height:40%}
+ .question-card.has-image{max-height:55%}
+ .question-image{max-height:24vh;margin-bottom:9px}
  .question-label{margin-bottom:8px}
  .question-text{font-size:clamp(18px,5vw,30px)}
+ .question-card.has-image .question-text{font-size:clamp(16px,4vw,24px)}
  .reveals.count-2{grid-template-columns:1fr;grid-template-rows:repeat(2,minmax(0,1fr))}
  .reveals.count-3,.reveals.count-4,
  .reveals.count-5,.reveals.count-6,
@@ -258,6 +286,7 @@ body{
  <main class="content">
   <section class="question-card" id="questionCard">
    <div class="question-label" id="questionLabel">RUNDE 1 · FRAGE 1</div>
+   <img class="question-image" id="questionImage" alt="Bild zur Quizfrage">
    <div class="question-text" id="questionText">Willkommen zu The Last Quiz of the Year!</div>
   </section>
   <section class="reveals" id="reveals"></section>
@@ -311,14 +340,19 @@ function fitQuestionText(){
  const card=document.getElementById("questionCard");
  const label=document.getElementById("questionLabel");
  const text=document.getElementById("questionText");
+ const image=document.getElementById("questionImage");
 
  if(!card||!label||!text)return;
 
- // Erst mit einer großen Schrift starten.
  const availableWidth=text.clientWidth;
+ const imageHeight=image&&image.style.display!=="none"
+  ?image.offsetHeight+parseFloat(getComputedStyle(image).marginBottom||0)
+  :0;
+
  const availableHeight=card.clientHeight-
   label.offsetHeight-
   parseFloat(getComputedStyle(label).marginBottom||0)-
+  imageHeight-
   10;
 
  if(availableWidth<=0||availableHeight<=0)return;
@@ -326,7 +360,6 @@ function fitQuestionText(){
  const content=text.textContent||"";
  const length=content.length;
 
- // Längere Fragen erhalten einen kleineren Startwert.
  let fontSize;
 
  if(length<=45)fontSize=48;
@@ -336,13 +369,15 @@ function fitQuestionText(){
  else if(length<=200)fontSize=27;
  else fontSize=23;
 
- // An die tatsächliche Größe des PowerPoint-Fensters anpassen.
+ if(card.classList.contains("has-image")){
+  fontSize=Math.min(fontSize,32);
+ }
+
  const widthBasedMax=Math.max(18,Math.min(fontSize,availableWidth*.055));
  fontSize=widthBasedMax;
 
  text.style.fontSize=fontSize+"px";
 
- // Schrift verkleinern, bis der komplette Text in die Box passt.
  let attempts=0;
 
  while(
@@ -356,8 +391,6 @@ function fitQuestionText(){
   attempts++;
  }
 
- // Falls der Text außergewöhnlich lang ist, den kleinstmöglichen
- // Wert verwenden, statt den Text abzuschneiden.
  if(text.scrollHeight>availableHeight+1){
   text.style.fontSize="12px";
  }
@@ -380,6 +413,26 @@ function renderQuestion(data){
 
  document.getElementById("questionText").textContent=
   data.question_text||"Die nächste Frage kommt gleich!";
+
+ const card=document.getElementById("questionCard");
+ const image=document.getElementById("questionImage");
+
+ if(data.image_url){
+  image.onload=scheduleQuestionFit;
+  image.onerror=()=>{
+   image.removeAttribute("src");
+   image.style.display="none";
+   card.classList.remove("has-image");
+   scheduleQuestionFit();
+  };
+  image.src=data.image_url;
+  image.style.display="block";
+  card.classList.add("has-image");
+ }else{
+  image.removeAttribute("src");
+  image.style.display="none";
+  card.classList.remove("has-image");
+ }
 
  if(lastQuestionKey&&lastQuestionKey!==questionKey){
   document.getElementById("reveals").innerHTML="";
@@ -418,8 +471,7 @@ function renderScores(scores){
 
   row.append(rank,name,points);
   list.appendChild(row);
- }
- );
+ });
 }
 
 function renderReveals(data){
@@ -466,10 +518,7 @@ function renderReveals(data){
  lastRevealKey=revealKey;
 }
 
-// Bei Fenstergrößenänderung erneut anpassen.
 window.addEventListener("resize",scheduleQuestionFit);
-
-// Auch nach dem Laden der Seite die Schriftgröße prüfen.
 window.addEventListener("load",scheduleQuestionFit);
 
 loadShowState();
