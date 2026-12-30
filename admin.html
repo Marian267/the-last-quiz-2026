@@ -1,433 +1,811 @@
 <!DOCTYPE html>
 <html lang="de">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Quizmaster – The Last Quiz of the Year</title>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quizmaster – The Last Quiz of the Year</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
-  <style>
-    * { box-sizing: border-box; }
+<style>
+*{box-sizing:border-box}
 
-    body {
-      margin: 0;
-      padding: 24px;
-      background: #101010;
-      color: white;
-      font-family: Arial, sans-serif;
-    }
+body{
+  margin:0;
+  padding:24px;
+  background:#101010;
+  color:#fff;
+  font-family:Arial,sans-serif;
+}
 
-    main { max-width: 900px; margin: auto; }
-    h1 { font-size: 26px; letter-spacing: 1px; }
-    h2 { font-size: 18px; margin-top: 0; }
+main{max-width:900px;margin:auto}
+h1{font-size:26px;letter-spacing:1px}
+h2{font-size:18px;margin-top:0}
 
-    .card {
-      background: #1d1d1d;
-      border: 1px solid #333;
-      border-radius: 12px;
-      padding: 20px;
-      margin: 18px 0;
-    }
+.card{
+  background:#1d1d1d;
+  border:1px solid #333;
+  border-radius:12px;
+  padding:20px;
+  margin:18px 0;
+}
 
-    input, textarea, select, button {
-      width: 100%;
-      padding: 12px;
-      margin: 7px 0;
-      border-radius: 7px;
-      border: 1px solid #444;
-      font-size: 16px;
-    }
+input,textarea,select,button{
+  width:100%;
+  padding:12px;
+  margin:7px 0;
+  border-radius:7px;
+  border:1px solid #444;
+  font-size:16px;
+}
 
-    input, textarea, select {
-      background: #111;
-      color: white;
-    }
+input,textarea,select{
+  background:#111;
+  color:white;
+}
 
-    textarea { min-height: 90px; resize: vertical; }
+input[type=checkbox]{width:auto}
+textarea{min-height:90px;resize:vertical}
 
-    button {
-      background: white;
-      color: black;
-      border: none;
-      font-weight: bold;
-      cursor: pointer;
-    }
+button{
+  background:white;
+  color:black;
+  border:none;
+  font-weight:bold;
+  cursor:pointer;
+}
 
-    button.secondary { background: #333; color: white; }
-    button.danger { background: #8c2929; color: white; }
-    button:disabled { opacity: .7; cursor: default; }
+button.secondary{background:#333;color:white}
+button.danger{background:#8c2929;color:white}
+button:disabled{opacity:.5;cursor:default}
 
-    .status { color: #bbb; margin-top: 10px; }
-    .open { color: #62df8a; }
-    .closed { color: #ff7777; }
+.status{color:#bbb;margin-top:10px}
+.open{color:#62df8a}
+.closed{color:#ff7777}
+.hidden{display:none}
+.small{font-size:13px;color:#aaa}
 
-    .answer {
-      background: #292929;
-      border-radius: 8px;
-      padding: 12px;
-      margin: 8px 0;
-      overflow-wrap: anywhere;
-    }
+.grid{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:12px;
+}
 
-    .question-item {
-      background: #292929;
-      border: 1px solid #444;
-      border-radius: 8px;
-      padding: 14px;
-      margin: 10px 0;
-    }
+.question-item{
+  background:#292929;
+  border:1px solid #444;
+  border-radius:8px;
+  padding:14px;
+  margin:10px 0;
+}
 
-    .question-item.active { border-color: #62df8a; }
-    .question-item p { color: #bbb; margin-bottom: 5px; }
-    .question-item button { margin-top: 8px; }
-    .hidden { display: none; }
+.question-item p{color:#bbb;margin-bottom:5px}
 
-    .grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 12px;
-    }
+.candidate-row{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto auto;
+  align-items:center;
+  gap:10px;
+  background:#292929;
+  border:1px solid #444;
+  border-radius:9px;
+  padding:12px;
+  margin:8px 0;
+}
 
-    .small { font-size: 13px; color: #aaa; }
+.candidate-name{font-weight:bold}
 
-    .candidate-row {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) auto auto;
-      align-items: center;
-      gap: 10px;
-      background: #292929;
-      border: 1px solid #444;
-      border-radius: 9px;
-      padding: 12px;
-      margin: 8px 0;
-    }
+.candidate-answer{
+  color:#ddd;
+  overflow-wrap:anywhere;
+  margin-top:5px;
+}
 
-    .candidate-name { font-weight: bold; }
-    .candidate-answer {
-      color: #ddd;
-      overflow-wrap: anywhere;
-      margin-top: 5px;
-    }
+.candidate-actions{
+  display:flex;
+  gap:6px;
+  flex-wrap:wrap;
+  justify-content:flex-end;
+}
 
-    .candidate-actions {
-      display: flex;
-      gap: 6px;
-      flex-wrap: wrap;
-      justify-content: flex-end;
-    }
+.candidate-actions button,
+.score-actions button{
+  width:auto;
+  min-width:48px;
+  margin:0;
+  padding:9px 13px;
+}
 
-    .candidate-actions button,
-    .score-actions button {
-      width: auto;
-      min-width: 48px;
-      margin: 0;
-      padding: 9px 13px;
-    }
+.answer-correct{background:#21864b;color:white}
+.answer-wrong{background:#982f36;color:white}
+.answer-correct,.answer-wrong{min-width:82px;font-size:13px}
 
-    .score-value {
-      color: #e8c66a;
-      font-size: 20px;
-      font-weight: bold;
-      min-width: 55px;
-      text-align: center;
-    }
+.reveal-button{background:#d6ad4f;color:#111}
+.reveal-button.revealed{background:#62df8a;color:#102015}
+.hide-reveal{background:#333;color:white}
 
-    .score-actions {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
+.score-value{
+  color:#e8c66a;
+  font-size:20px;
+  font-weight:bold;
+  min-width:55px;
+  text-align:center;
+}
 
-    .score-actions .minus { background: #8c2929; color: white; }
-    .score-actions .plus { background: #d6ad4f; color: #111; }
+.score-actions{
+  display:flex;
+  align-items:center;
+  gap:6px;
+}
 
-    .score-actions .eliminated-toggle {
-      background: #555;
-      color: white;
-      min-width: 105px;
-      font-size: 12px;
-    }
+.score-actions .minus{background:#8c2929;color:white}
+.score-actions .plus{background:#d6ad4f;color:#111}
 
-    .score-actions .eliminated-toggle.active {
-      background: #777;
-      color: #fff;
-      border: 1px solid #bbb;
-    }
+.score-actions .eliminated-toggle{
+  background:#555;
+  color:white;
+  min-width:105px;
+  font-size:12px;
+}
 
-    .answer-count {
-      font-size: 17px;
-      font-weight: bold;
-      color: #e8c66a;
-    }
+.score-actions .eliminated-toggle.active{
+  background:#777;
+  border:1px solid #bbb;
+}
 
-    .missing { color: #ff9999; }
+.answer-count{
+  font-size:17px;
+  font-weight:bold;
+  color:#e8c66a;
+}
 
-    .reveal-button {
-      background: #d6ad4f;
-      color: #111;
-    }
+.missing{color:#ff9999}
 
-    .reveal-button.revealed {
-      background: #62df8a;
-      color: #102015;
-      border: 1px solid #9af0b5;
-    }
+.sound-setting{
+  background:#292929;
+  padding:12px;
+  border-radius:8px;
+  border:1px solid #444;
+}
 
-    .hide-reveal { background: #333; color: white; }
+.sound-setting label{
+  display:block;
+  font-weight:bold;
+}
 
-    @media(max-width: 600px) {
-      .candidate-row { grid-template-columns: 1fr; }
-      .candidate-actions { justify-content: flex-start; }
-      .score-actions { justify-content: flex-start; }
-      body { padding: 14px; }
-      .grid { grid-template-columns: 1fr; }
-    }
-  </style>
+.sound-setting input{margin-bottom:3px}
+
+.volume-label{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  font-size:12px;
+  color:#bbb;
+}
+
+.volume-label input{
+  width:75px;
+  padding:5px;
+  margin:0;
+}
+
+@media(max-width:600px){
+  body{padding:14px}
+  .grid{grid-template-columns:1fr}
+  .candidate-row{grid-template-columns:1fr}
+  .candidate-actions{justify-content:flex-start}
+  .score-actions{justify-content:flex-start;flex-wrap:wrap}
+}
+</style>
 </head>
 
 <body>
 <main>
 
-  <h1>THE LAST QUIZ OF THE YEAR</h1>
-  <p>Quizmaster-Bereich · 2026</p>
+<h1>THE LAST QUIZ OF THE YEAR</h1>
+<p>Quizmaster-Bereich · 2026</p>
 
-  <section id="loginCard" class="card">
-    <h2>Quizmaster-Login</h2>
-    <input id="email" type="email" placeholder="E-Mail-Adresse">
-    <input id="password" type="password" placeholder="Passwort">
-    <button id="loginButton" onclick="login()">Anmelden</button>
-    <p id="loginStatus" class="status"></p>
-  </section>
+<!-- LOGIN -->
 
-  <section id="adminArea" class="hidden">
+<section id="loginCard" class="card">
+  <h2>Quizmaster-Login</h2>
+  <input id="email" type="email" placeholder="E-Mail-Adresse">
+  <input id="password" type="password" placeholder="Passwort">
+  <button id="loginButton" onclick="login()">Anmelden</button>
+  <p id="loginStatus" class="status"></p>
+</section>
 
-    <div class="card">
-      <h2>Aktueller Quizstatus</h2>
-      <p id="currentStatus">Wird geladen ...</p>
-      <button class="secondary" onclick="refreshAdminStatus()">
-        Status aktualisieren
-      </button>
+<section id="adminArea" class="hidden">
+
+<!-- QUIZSTATUS -->
+
+<div class="card">
+  <h2>Aktueller Quizstatus</h2>
+  <p id="currentStatus">Wird geladen ...</p>
+  <button class="secondary" onclick="refreshAdminStatus()">
+    Status aktualisieren
+  </button>
+</div>
+
+<!-- MUSIK UND SOUNDS -->
+
+<div class="card">
+<h2>Musik &amp; Sounds</h2>
+
+<p class="small">
+  Alle Dateien liegen im Supabase-Speicher „quiz-audio“.
+  Soundeffekte laufen unabhängig von der Hintergrundmusik.
+  Nur Spannungs- und Rundenmusik pausieren die Hintergrundmusik.
+</p>
+
+<div class="grid">
+
+  <div class="sound-setting">
+    <label>Normale Hintergrundmusik</label>
+    <input id="soundBackground" placeholder="main_music.mp3">
+    <div class="volume-label">
+      Lautstärke
+      <input id="soundBackgroundVolume" type="number"
+        min="0" max="1" step="0.05" value="0.16">
     </div>
+  </div>
 
-    <div class="card">
-      <h2>Gewinnstufen</h2>
-      <p class="small">Stufe 1 startet automatisch. Bei jeder neuen Runde wird geprüft, ob die nächste Stufe erreicht ist. Die Stufenfolie erscheint dann auf dem Beamer.</p>
-      <div class="grid">
-        <label>Stufennummer<input id="prizeTierNumber" type="number" min="1" value="2"></label>
-        <label>Name der Stufe<input id="prizeTierName" type="text" placeholder="z. B. Silber"></label>
-        <label>Benötigte weitere Runden<input id="prizeTierRounds" type="number" min="0" value="2"></label>
-        <label class="tier-active-label"><input id="prizeTierActive" type="checkbox" checked> Aktiv</label>
-      </div>
-      <button onclick="savePrizeTier()">Stufe speichern</button>
-      <button class="secondary" onclick="resetPrizeTierForm()">Eingabe leeren</button>
-      <div id="prizeTierStatus" class="status"></div>
-      <div id="prizeTierList" class="status">Gewinnstufen werden geladen ...</div>
+  <div class="sound-setting">
+    <label>Spannungsmusik</label>
+    <input id="soundTension" placeholder="background.mp3">
+    <div class="volume-label">
+      Lautstärke
+      <input id="soundTensionVolume" type="number"
+        min="0" max="1" step="0.05" value="0.20">
     </div>
+  </div>
 
-    <div class="card">
-      <h2>Fragenkatalog</h2>
-      <p class="small">
-        Hier findest du alle gespeicherten Quizfragen.
-        Du kannst Fragen auswählen, bearbeiten oder aktivieren.
-      </p>
-      <button class="secondary" onclick="loadQuestions()">
-        Fragenkatalog aktualisieren
-      </button>
-      <div id="questionsList" class="status">
-        Fragen werden geladen ...
-      </div>
+  <div class="sound-setting">
+    <label>Neue Frage / Quiz-Jingle</label>
+    <input id="soundQuestion" placeholder="Dateiname.mp3">
+    <div class="volume-label">
+      Lautstärke
+      <input id="soundQuestionVolume" type="number"
+        min="0" max="1" step="0.05" value="0.8">
     </div>
+  </div>
 
-    <div class="card">
-      <h2 id="editorTitle">Neue Frage erstellen</h2>
-      <input type="hidden" id="editingId">
-
-      <div class="grid">
-        <label>
-          Runde
-          <input id="roundNumber" type="number" min="1" value="1">
-        </label>
-        <label>
-          Fragennummer
-          <input id="questionNumber" type="number" min="1" value="1">
-        </label>
-      </div>
-
-      <label>
-        Fragetext
-        <textarea id="questionText"
-          placeholder="Hier die Frage eingeben ..."></textarea>
-      </label>
-
-      <label>
-        Fragetyp
-        <select id="questionType" onchange="updateQuestionFields()">
-          <option value="text">Freitextfrage</option>
-          <option value="single_choice">Single Choice – eine Antwort</option>
-          <option value="multiple_choice">Multiple Choice – mehrere Antworten</option>
-          <option value="number">Zahlenfrage</option>
-        </select>
-      </label>
-
-      <div id="optionsArea" class="hidden">
-        <label>
-          Antwortmöglichkeiten
-          <textarea id="options"
-            placeholder="Eine Antwort pro Zeile&#10;Paris&#10;Madrid&#10;Rom&#10;Berlin"></textarea>
-        </label>
-      </div>
-
-      <label>
-        Richtige Antwort(en)
-        <textarea id="correctAnswers"
-          placeholder="Eine richtige Antwort pro Zeile"></textarea>
-      </label>
-
-      <p class="small">
-        Bei Single Choice und Multiple Choice müssen die richtigen
-        Antworten genauso geschrieben werden wie die Antwortmöglichkeiten.
-        Bei Freitext- und Zahlenfragen kannst du die Lösung ebenfalls
-        hinterlegen.
-      </p>
-
-      <button onclick="saveQuestion()">Frage speichern</button>
-      <button class="secondary" onclick="resetEditor()">
-        Neue Frage beginnen
-      </button>
-      <p id="questionSaveStatus" class="status"></p>
+  <div class="sound-setting">
+    <label>Antwort aufdecken</label>
+    <input id="soundReveal" placeholder="Dateiname.mp3">
+    <div class="volume-label">
+      Lautstärke
+      <input id="soundRevealVolume" type="number"
+        min="0" max="1" step="0.05" value="0.8">
     </div>
+  </div>
 
-    <div class="card">
-      <h2>Frage für Kandidaten aktivieren</h2>
-      <p class="small">
-        Wähle eine gespeicherte Frage aus dem Fragenkatalog.
-        Beim Aktivieren wird die bisherige Antwortabgabe geschlossen.
-      </p>
-      <button onclick="activateQuestion()">
-        Ausgewählte Frage aktivieren
-      </button>
-      <p id="activateStatus" class="status"></p>
+  <div class="sound-setting">
+    <label>Falsche Antwort / Buzzer</label>
+    <input id="soundWrong" value="wrong_answer.mp3">
+    <div class="volume-label">
+      Lautstärke
+      <input id="soundWrongVolume" type="number"
+        min="0" max="1" step="0.05" value="0.8">
     </div>
+  </div>
 
-    <div class="card">
-      <h2>Antworten freigeben</h2>
-      <p id="answerStatus">Status wird geladen ...</p>
-      <button id="toggleButton" onclick="toggleAnswers()">
-        Antwortabgabe öffnen
-      </button>
+  <div class="sound-setting">
+    <label>Richtige Antwort / Punktesound</label>
+    <input id="soundPoint" value="point_sound.mp3">
+    <div class="volume-label">
+      Lautstärke
+      <input id="soundPointVolume" type="number"
+        min="0" max="1" step="0.05" value="0.8">
     </div>
+  </div>
 
-    <div class="card">
-      <h2>Manuelle Punktevergabe</h2>
-      <p class="small">
-        Mit +1 und −1 kannst du die Punktestände jederzeit manuell anpassen.
-        Die Punkte bleiben beim Wechsel der Frage erhalten und werden auf
-        der Show-Seite angezeigt.
-      </p>
-      <div id="scoreList" class="status">
-        Punktestände werden geladen ...
-      </div>
+  <div class="sound-setting">
+    <label>Neue Gewinnstufe</label>
+    <input id="soundTier" value="new_tier.mp3">
+    <div class="volume-label">
+      Lautstärke
+      <input id="soundTierVolume" type="number"
+        min="0" max="1" step="0.05" value="0.8">
     </div>
+  </div>
 
-    <div class="card">
-      <h2>Eingegangene Antworten</h2>
-      <p id="answerCount" class="answer-count">0 / 8 Antworten</p>
-      <p id="missingPlayers" class="small missing">
-        Noch keine Antworten eingegangen.
-      </p>
+</div>
 
-      <button class="secondary hide-reveal" onclick="hideRevealedAnswer()">
-        Aufgedeckte Antwort auf der Show ausblenden
-      </button>
+<button onclick="saveSoundSettings()">
+  Musik- und Soundeinstellungen speichern
+</button>
 
-      <button class="secondary" onclick="loadAnswers()">
-        Antworten aktualisieren
-      </button>
+<p id="soundSettingsStatus" class="status"></p>
+</div>
 
-      <div id="answersList" class="status">
-        Noch nicht geladen.
-      </div>
-    </div>
+<!-- SPIELE UND RUNDENMUSIK -->
 
-    <button class="secondary" onclick="logout()">Abmelden</button>
+<div class="card">
+<h2>Spiele &amp; Rundenmusik</h2>
 
-  </section>
+<p class="small">
+  Vor der ersten Frage eines Spiels kannst du eine Titelfolie
+  mit eigener Musik auf dem Beamer einblenden.
+</p>
+
+<div class="grid">
+  <label>
+    Spielnummer
+    <input id="gameNumber" type="number" min="1" value="1">
+  </label>
+
+  <label>
+    Spieltitel
+    <input id="gameTitle" placeholder="z. B. Das große Jahresquiz">
+  </label>
+
+  <label>
+    Musikdatei
+    <input id="gameMusicPath" placeholder="Dateiname.mp3">
+  </label>
+
+  <label>
+    Lautstärke (0 bis 1)
+    <input id="gameMusicVolume" type="number"
+      min="0" max="1" step="0.05" value="0.35">
+  </label>
+</div>
+
+<button onclick="saveGame()">Spiel speichern</button>
+<button class="secondary" onclick="startGameIntro()">
+  Spielvorstellung auf dem Beamer starten
+</button>
+<button class="secondary" onclick="loadGames()">
+  Gespeicherte Spiele aktualisieren
+</button>
+
+<div id="gameList" class="status">Noch keine Spiele geladen.</div>
+<p id="gameStatus" class="status"></p>
+</div>
+
+<!-- GEWINNSTUFEN -->
+
+<div class="card">
+<h2>Gewinnstufen</h2>
+
+<p class="small">
+  Stufe 1 startet automatisch. Bei jeder neuen Runde wird geprüft,
+  ob die nächste Stufe erreicht ist.
+</p>
+
+<div class="grid">
+  <label>
+    Stufennummer
+    <input id="prizeTierNumber" type="number" min="1" value="2">
+  </label>
+
+  <label>
+    Name der Stufe
+    <input id="prizeTierName" placeholder="z. B. Silber">
+  </label>
+
+  <label>
+    Benötigte weitere Runden
+    <input id="prizeTierRounds" type="number" min="0" value="2">
+  </label>
+
+  <label>
+    <input id="prizeTierActive" type="checkbox" checked>
+    Aktiv
+  </label>
+</div>
+
+<button onclick="savePrizeTier()">Stufe speichern</button>
+<button class="secondary" onclick="resetPrizeTierForm()">
+  Eingabe leeren
+</button>
+
+<p id="prizeTierStatus" class="status"></p>
+<div id="prizeTierList" class="status">Gewinnstufen werden geladen ...</div>
+</div>
+
+<!-- FRAGENKATALOG -->
+
+<div class="card">
+<h2>Fragenkatalog</h2>
+
+<p class="small">
+  Hier findest du alle gespeicherten Quizfragen.
+  Du kannst Fragen auswählen, bearbeiten oder aktivieren.
+</p>
+
+<button class="secondary" onclick="loadQuestions()">
+  Fragenkatalog aktualisieren
+</button>
+
+<div id="questionsList" class="status">Fragen werden geladen ...</div>
+</div>
+
+<!-- FRAGENEDITOR -->
+
+<div class="card">
+<h2 id="editorTitle">Neue Frage erstellen</h2>
+
+<input type="hidden" id="editingId">
+
+<div class="grid">
+  <label>
+    Runde
+    <input id="roundNumber" type="number" min="1" value="1">
+  </label>
+
+  <label>
+    Fragennummer
+    <input id="questionNumber" type="number" min="1" value="1">
+  </label>
+</div>
+
+<label>
+  Fragetext
+  <textarea id="questionText"
+    placeholder="Hier die Frage eingeben ..."></textarea>
+</label>
+
+<label>
+  Fragetyp
+  <select id="questionType" onchange="updateQuestionFields()">
+    <option value="text">Freitextfrage</option>
+    <option value="single_choice">Single Choice – eine Antwort</option>
+    <option value="multiple_choice">Multiple Choice – mehrere Antworten</option>
+    <option value="number">Zahlenfrage</option>
+  </select>
+</label>
+
+<div id="optionsArea" class="hidden">
+  <label>
+    Antwortmöglichkeiten
+    <textarea id="options"
+      placeholder="Eine Antwort pro Zeile"></textarea>
+  </label>
+</div>
+
+<label>
+  Richtige Antwort(en)
+  <textarea id="correctAnswers"
+    placeholder="Eine richtige Antwort pro Zeile"></textarea>
+</label>
+
+<p class="small">
+  Bei Single Choice und Multiple Choice müssen die richtigen
+  Antworten genauso geschrieben werden wie die Antwortmöglichkeiten.
+</p>
+
+<button onclick="saveQuestion()">Frage speichern</button>
+<button class="secondary" onclick="resetEditor()">
+  Neue Frage beginnen
+</button>
+
+<p id="questionSaveStatus" class="status"></p>
+</div>
+
+<!-- FRAGE AKTIVIEREN -->
+
+<div class="card">
+<h2>Frage für Kandidaten aktivieren</h2>
+
+<p class="small">
+  Wähle eine gespeicherte Frage aus dem Fragenkatalog.
+  Beim Aktivieren wird die bisherige Antwortabgabe geschlossen
+  und für die neue Frage geöffnet.
+</p>
+
+<button onclick="activateQuestion()">
+  Ausgewählte Frage aktivieren
+</button>
+
+<p id="activateStatus" class="status"></p>
+</div>
+
+<!-- ANTWORTFREIGABE -->
+
+<div class="card">
+<h2>Antworten freigeben</h2>
+
+<p id="answerStatus">Status wird geladen ...</p>
+
+<button id="toggleButton" onclick="toggleAnswers()">
+  Antwortabgabe öffnen
+</button>
+</div>
+
+<!-- PUNKTE -->
+
+<div class="card">
+<h2>Manuelle Punktevergabe</h2>
+
+<p class="small">
+  Mit +1 und −1 kannst du die Punktestände jederzeit manuell anpassen.
+  Die Punkte bleiben beim Wechsel der Frage erhalten.
+</p>
+
+<div id="scoreList" class="status">Punktestände werden geladen ...</div>
+</div>
+
+<!-- ANTWORTEN -->
+
+<div class="card">
+<h2>Eingegangene Antworten</h2>
+
+<p id="answerCount" class="answer-count">0 / 8 Antworten</p>
+
+<p id="missingPlayers" class="small missing">
+  Noch keine Antworten eingegangen.
+</p>
+
+<button class="secondary hide-reveal" onclick="hideRevealedAnswer()">
+  Aufgedeckte Antwort auf der Show ausblenden
+</button>
+
+<button class="secondary" onclick="loadAnswers()">
+  Antworten aktualisieren
+</button>
+
+<div id="answersList" class="status">Noch nicht geladen.</div>
+</div>
+
+<button class="secondary" onclick="logout()">Abmelden</button>
+
+</section>
 </main>
 
 <script>
-const SUPABASE_URL = "https://azdrffoiayeamfqcukju.supabase.co";
-const SUPABASE_KEY = "sb_publishable_pDR1cQGpYIeUmqCetdZpcw_SV0Uo5yI";
-const API_URL = SUPABASE_URL + "/functions/v1/quiz-api";
+const SUPABASE_URL="https://azdrffoiayeamfqcukju.supabase.co";
+const SUPABASE_KEY="sb_publishable_pDR1cQGpYIeUmqCetdZpcw_SV0Uo5yI";
+const API_URL=SUPABASE_URL+"/functions/v1/quiz-api";
 
-const supabaseClient = window.supabase.createClient(
+const supabaseClient=window.supabase.createClient(
   SUPABASE_URL,
   SUPABASE_KEY
 );
 
-let adminToken = null;
-let acceptingAnswers = false;
-let questions = [];
-let selectedQuestion = null;
-let pollTimer = null;
-let currentRound = 1;
-let currentQuestion = 1;
-let scoreBusy = false;
-let revealedPlayerNumbers = new Set();
+let adminToken=null;
+let acceptingAnswers=false;
+let questions=[];
+let selectedQuestion=null;
+let pollTimer=null;
+let currentRound=1;
+let currentQuestion=1;
+let scoreBusy=false;
+let answerBusy=false;
+let revealedPlayerNumbers=new Set();
 
-const PLAYER_NAMES = {
-  1: "Franziska",
-  2: "Sebastian",
-  3: "Nils",
-  4: "Emma",
-  5: "Jarod",
-  6: "Jasmin",
-  7: "Jan",
-  8: "Horst"
+const PLAYER_NAMES={
+  1:"Franziska",
+  2:"Sebastian",
+  3:"Nils",
+  4:"Emma",
+  5:"Jarod",
+  6:"Jasmin",
+  7:"Jan",
+  8:"Horst"
 };
 
-async function api(data) {
-  const response = await fetch(API_URL, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "apikey": SUPABASE_KEY,
-      "Authorization": "Bearer " + (adminToken || SUPABASE_KEY)
+async function api(data){
+  const response=await fetch(API_URL,{
+    method:"POST",
+    headers:{
+      "Content-Type":"application/json",
+      "apikey":SUPABASE_KEY,
+      "Authorization":"Bearer "+(adminToken||SUPABASE_KEY)
     },
-    body: JSON.stringify({
+    body:JSON.stringify({
       ...data,
-      admin_token: adminToken
+      admin_token:adminToken
     })
   });
 
-  const result = await response.json();
+  const result=await response.json();
 
-  if (!response.ok || result.success === false) {
+  if(!response.ok||result.success===false){
     throw new Error(
-      result.error || result.message || "Anfrage fehlgeschlagen."
+      result.error||result.message||"Anfrage fehlgeschlagen."
     );
   }
 
   return result;
 }
 
-// LOGIN
+/* =========================================
+   MUSIK- UND SOUNDEINSTELLUNGEN
+========================================= */
 
-async function login() {
-  const button = document.getElementById("loginButton");
-  const status = document.getElementById("loginStatus");
+const soundFieldMap={
+  background:"soundBackground",
+  tension:"soundTension",
+  question:"soundQuestion",
+  reveal:"soundReveal",
+  wrong:"soundWrong",
+  point:"soundPoint",
+  tier:"soundTier"
+};
 
-  button.disabled = true;
-  status.textContent = "Anmeldung läuft ...";
+const soundVolumeFieldMap={
+  background_volume:"soundBackgroundVolume",
+  tension_volume:"soundTensionVolume",
+  question_volume:"soundQuestionVolume",
+  reveal_volume:"soundRevealVolume",
+  wrong_volume:"soundWrongVolume",
+  point_volume:"soundPointVolume",
+  tier_volume:"soundTierVolume"
+};
 
-  try {
-    const { data, error } = await supabaseClient.auth.signInWithPassword({
-      email: document.getElementById("email").value.trim(),
-      password: document.getElementById("password").value
+async function loadSoundSettings(){
+  const status=document.getElementById("soundSettingsStatus");
+
+  try{
+    const result=await api({action:"get_show_state"});
+    const map=result.sound_map||{};
+
+    for(const [key,id] of Object.entries(soundFieldMap)){
+      if(typeof map[key]==="string"){
+        document.getElementById(id).value=map[key];
+      }
+    }
+
+    for(const [key,id] of Object.entries(soundVolumeFieldMap)){
+      const input=document.getElementById(id);
+
+      if(map[key]!==undefined&&Number.isFinite(Number(map[key]))){
+        input.value=Number(map[key]);
+      }
+    }
+
+    status.textContent="Soundeinstellungen geladen.";
+
+  }catch(error){
+    status.textContent="Einstellungen konnten nicht geladen werden: "+error.message;
+  }
+}
+
+async function saveSoundSettings(){
+  const status=document.getElementById("soundSettingsStatus");
+  const sound_map={};
+
+  for(const [key,id] of Object.entries(soundFieldMap)){
+    sound_map[key]=document.getElementById(id).value.trim();
+  }
+
+  for(const [key,id] of Object.entries(soundVolumeFieldMap)){
+    const value=Number(document.getElementById(id).value);
+
+    if(!Number.isFinite(value)||value<0||value>1){
+      status.textContent="Bitte alle Lautstärken zwischen 0 und 1 einstellen.";
+      return;
+    }
+
+    sound_map[key]=value;
+  }
+
+  status.textContent="Wird gespeichert ...";
+
+  try{
+    await api({
+      action:"admin_audio_settings_save",
+      sound_map
     });
 
-    if (error) throw error;
+    status.textContent="Musik- und Soundeinstellungen gespeichert.";
 
-    adminToken = data.session.access_token;
+  }catch(error){
+    status.textContent="Fehler: "+error.message;
+  }
+}
+
+/* =========================================
+   SPIELE UND RUNDENMUSIK
+========================================= */
+
+async function loadGames(){
+  const list=document.getElementById("gameList");
+
+  try{
+    const result=await api({action:"admin_games_list"});
+    list.replaceChildren();
+
+    if(!result.games||!result.games.length){
+      list.textContent="Noch keine Spiele gespeichert.";
+      return;
+    }
+
+    result.games.forEach(game=>{
+      const button=document.createElement("button");
+      button.className="secondary";
+
+      button.textContent=
+        "Spiel "+game.game_number+" · "+game.game_title+" (bearbeiten)";
+
+      button.onclick=()=>{
+        document.getElementById("gameNumber").value=game.game_number;
+        document.getElementById("gameTitle").value=game.game_title;
+        document.getElementById("gameMusicPath").value=game.music_path||"";
+        document.getElementById("gameMusicVolume").value=game.music_volume??0.35;
+      };
+
+      list.appendChild(button);
+    });
+
+  }catch(error){
+    list.textContent="Fehler: "+error.message;
+  }
+}
+
+async function saveGame(){
+  const status=document.getElementById("gameStatus");
+
+  const gameNumber=Number(document.getElementById("gameNumber").value);
+  const title=document.getElementById("gameTitle").value.trim();
+  const volume=Number(document.getElementById("gameMusicVolume").value);
+
+  if(!Number.isInteger(gameNumber)||gameNumber<1||!title){
+    status.textContent="Bitte Spielnummer und Spieltitel angeben.";
+    return;
+  }
+
+  if(!Number.isFinite(volume)||volume<0||volume>1){
+    status.textContent="Die Lautstärke muss zwischen 0 und 1 liegen.";
+    return;
+  }
+
+  status.textContent="Spiel wird gespeichert ...";
+
+  try{
+    await api({
+      action:"admin_game_save",
+      game_number:gameNumber,
+      game_title:title,
+      music_path:document.getElementById("gameMusicPath").value.trim(),
+      music_volume:volume
+    });
+
+    status.textContent="Spiel gespeichert.";
+    await loadGames();
+
+  }catch(error){
+    status.textContent="Fehler: "+error.message;
+  }
+}
+
+async function startGameIntro(){
+  const status=document.getElementById("gameStatus");
+
+  try{
+    await api({
+      action:"admin_game_intro",
+      game_number:Number(document.getElementById("gameNumber").value)
+    });
+
+    status.textContent="Spielvorstellung wurde auf dem Beamer gestartet.";
+
+  }catch(error){
+    status.textContent="Fehler: "+error.message;
+  }
+}
+
+/* =========================================
+   LOGIN
+========================================= */
+
+async function login(){
+  const button=document.getElementById("loginButton");
+  const status=document.getElementById("loginStatus");
+
+  button.disabled=true;
+  status.textContent="Anmeldung läuft ...";
+
+  try{
+    const {data,error}=await supabaseClient.auth.signInWithPassword({
+      email:document.getElementById("email").value.trim(),
+      password:document.getElementById("password").value
+    });
+
+    if(error)throw error;
+
+    adminToken=data.session.access_token;
 
     await loadState();
 
@@ -436,783 +814,810 @@ async function login() {
 
     await loadQuestions();
     await loadPrizeTiers();
+    await loadSoundSettings();
+    await loadGames();
     await loadAnswers();
     await loadScores();
+
     startPolling();
 
-  } catch (error) {
-    status.textContent = "Fehler: " + error.message;
-    adminToken = null;
-  } finally {
-    button.disabled = false;
+  }catch(error){
+    status.textContent="Fehler: "+error.message;
+    adminToken=null;
+
+  }finally{
+    button.disabled=false;
   }
 }
 
-// STATUS LADEN
+/* =========================================
+   STATUS
+========================================= */
 
-async function refreshAdminStatus() {
-  const status = document.getElementById("currentStatus");
-  status.textContent = "Status wird aktualisiert ...";
+async function refreshAdminStatus(){
+  const status=document.getElementById("currentStatus");
+  status.textContent="Status wird aktualisiert ...";
 
-  try {
+  try{
     await loadState();
     await loadAnswers();
     await loadScores();
 
-    status.textContent =
-      "Runde " + currentRound +
-      " · Frage " + currentQuestion +
+    status.textContent=
+      "Runde "+currentRound+
+      " · Frage "+currentQuestion+
       " · erfolgreich aktualisiert";
 
-  } catch (error) {
-    status.textContent = "Fehler beim Aktualisieren: " + error.message;
+  }catch(error){
+    status.textContent="Fehler beim Aktualisieren: "+error.message;
   }
 }
 
-async function loadState(syncEditor = true) {
-  const result = await api({ action: "admin_state" });
-  const state = result.state || result.quiz_state || result.data;
+async function loadState(syncEditor=true){
+  const result=await api({action:"admin_state"});
+  const state=result.state||result.quiz_state||result.data;
 
-  if (!state) throw new Error("Quizstatus fehlt.");
+  if(!state)throw new Error("Quizstatus fehlt.");
 
-  currentRound = Number(state.round_number);
-  currentQuestion = Number(state.question_number);
+  currentRound=Number(state.round_number||1);
+  currentQuestion=Number(state.question_number||1);
 
-  if (syncEditor) {
-    document.getElementById("roundNumber").value = state.round_number;
-    document.getElementById("questionNumber").value = state.question_number;
-    document.getElementById("questionText").value = state.question_text || "";
+  if(syncEditor){
+    document.getElementById("roundNumber").value=state.round_number;
+    document.getElementById("questionNumber").value=state.question_number;
+    document.getElementById("questionText").value=state.question_text||"";
   }
 
-  acceptingAnswers = !!state.accepting_answers;
+  acceptingAnswers=!!state.accepting_answers;
   updateAnswerStatus();
 
-  document.getElementById("currentStatus").textContent =
-    "Runde " + state.round_number +
-    " · Frage " + state.question_number;
+  document.getElementById("currentStatus").textContent=
+    "Runde "+currentRound+" · Frage "+currentQuestion;
 }
 
-// FRAGENTYP-FELDER
+/* =========================================
+   FRAGENEDITOR
+========================================= */
 
-function updateQuestionFields() {
-  const type = document.getElementById("questionType").value;
+function updateQuestionFields(){
+  const type=document.getElementById("questionType").value;
 
   document.getElementById("optionsArea").classList.toggle(
     "hidden",
-    type !== "single_choice" && type !== "multiple_choice"
+    type!=="single_choice"&&type!=="multiple_choice"
   );
 }
 
-// EDITOR ZURÜCKSETZEN
+function resetEditor(){
+  selectedQuestion=null;
 
-function resetEditor() {
-  selectedQuestion = null;
-
-  document.getElementById("editingId").value = "";
-  document.getElementById("editorTitle").textContent = "Neue Frage erstellen";
-  document.getElementById("roundNumber").value = 1;
-  document.getElementById("questionNumber").value = 1;
-  document.getElementById("questionText").value = "";
-  document.getElementById("questionType").value = "text";
-  document.getElementById("options").value = "";
-  document.getElementById("correctAnswers").value = "";
-  document.getElementById("questionSaveStatus").textContent = "";
+  document.getElementById("editingId").value="";
+  document.getElementById("editorTitle").textContent="Neue Frage erstellen";
+  document.getElementById("roundNumber").value=1;
+  document.getElementById("questionNumber").value=1;
+  document.getElementById("questionText").value="";
+  document.getElementById("questionType").value="text";
+  document.getElementById("options").value="";
+  document.getElementById("correctAnswers").value="";
+  document.getElementById("questionSaveStatus").textContent="";
 
   updateQuestionFields();
 }
 
-// FRAGE SPEICHERN
+async function saveQuestion(){
+  const status=document.getElementById("questionSaveStatus");
 
-async function saveQuestion() {
-  const status = document.getElementById("questionSaveStatus");
-  status.textContent = "Frage wird gespeichert ...";
+  const round=Number(document.getElementById("roundNumber").value);
+  const number=Number(document.getElementById("questionNumber").value);
+  const questionText=document.getElementById("questionText").value.trim();
+  const type=document.getElementById("questionType").value;
 
-  const round = Number(document.getElementById("roundNumber").value);
-  const number = Number(document.getElementById("questionNumber").value);
-  const questionText = document.getElementById("questionText").value.trim();
-  const type = document.getElementById("questionType").value;
+  const options=document.getElementById("options").value
+    .split("\n").map(x=>x.trim()).filter(Boolean);
 
-  const options = document.getElementById("options").value
-    .split("\n").map(x => x.trim()).filter(Boolean);
+  const correctAnswers=document.getElementById("correctAnswers").value
+    .split("\n").map(x=>x.trim()).filter(Boolean);
 
-  const correctAnswers = document.getElementById("correctAnswers").value
-    .split("\n").map(x => x.trim()).filter(Boolean);
-
-  if (!Number.isInteger(round) || round < 1 ||
-      !Number.isInteger(number) || number < 1 ||
-      !questionText) {
-    status.textContent = "Bitte Runde, Fragennummer und Fragetext ausfüllen.";
+  if(!Number.isInteger(round)||round<1||
+     !Number.isInteger(number)||number<1||!questionText){
+    status.textContent="Bitte Runde, Fragennummer und Fragetext ausfüllen.";
     return;
   }
 
-  if (
-    (type === "single_choice" || type === "multiple_choice") &&
-    options.length < 2
-  ) {
-    status.textContent = "Bitte mindestens zwei Antwortmöglichkeiten eingeben.";
+  if((type==="single_choice"||type==="multiple_choice")&&options.length<2){
+    status.textContent="Bitte mindestens zwei Antwortmöglichkeiten eingeben.";
     return;
   }
 
-  if (
-    (type === "single_choice" || type === "multiple_choice") &&
-    correctAnswers.length < 1
-  ) {
-    status.textContent = "Bitte mindestens eine richtige Antwort hinterlegen.";
+  if((type==="single_choice"||type==="multiple_choice")&&correctAnswers.length<1){
+    status.textContent="Bitte mindestens eine richtige Antwort hinterlegen.";
     return;
   }
 
-  if (type === "single_choice" && correctAnswers.length !== 1) {
-    status.textContent = "Bei Single Choice ist genau eine richtige Antwort erlaubt.";
+  if(type==="single_choice"&&correctAnswers.length!==1){
+    status.textContent="Bei Single Choice ist genau eine richtige Antwort erlaubt.";
     return;
   }
 
-  if (
-    correctAnswers.some(answer => !options.includes(answer)) &&
-    (type === "single_choice" || type === "multiple_choice")
-  ) {
-    status.textContent =
-      "Die richtige Antwort muss exakt einer Antwortmöglichkeit entsprechen.";
+  if((type==="single_choice"||type==="multiple_choice")&&
+     correctAnswers.some(answer=>!options.includes(answer))){
+    status.textContent="Die richtige Antwort muss exakt einer Antwortmöglichkeit entsprechen.";
     return;
   }
 
-  const data = {
-    round_number: round,
-    question_number: number,
-    question_text: questionText,
-    question_type: type,
-    options: options,
-    correct_answers: correctAnswers
+  const data={
+    round_number:round,
+    question_number:number,
+    question_text:questionText,
+    question_type:type,
+    options,
+    correct_answers:correctAnswers
   };
 
-  try {
-    if (selectedQuestion) {
+  status.textContent="Frage wird gespeichert ...";
+
+  try{
+    if(selectedQuestion){
       await api({
-        action: "admin_question_update",
-        id: selectedQuestion.id,
+        action:"admin_question_update",
+        id:selectedQuestion.id,
         ...data
       });
-    } else {
+    }else{
       await api({
-        action: "admin_question_create",
+        action:"admin_question_create",
         ...data
       });
     }
 
-    status.textContent = "Frage erfolgreich gespeichert.";
+    status.textContent="Frage erfolgreich gespeichert.";
     resetEditor();
     await loadQuestions();
 
-  } catch (error) {
-    status.textContent = "Fehler: " + error.message;
+  }catch(error){
+    status.textContent="Fehler: "+error.message;
   }
 }
 
-// FRAGENKATALOG LADEN
+/* =========================================
+   FRAGENKATALOG
+========================================= */
 
-async function loadQuestions() {
-  const list = document.getElementById("questionsList");
-  list.textContent = "Fragen werden geladen ...";
+async function loadQuestions(){
+  const list=document.getElementById("questionsList");
+  list.textContent="Fragen werden geladen ...";
 
-  try {
-    const result = await api({ action: "admin_questions_list" });
-    questions = result.questions || [];
-    list.innerHTML = "";
+  try{
+    const result=await api({action:"admin_questions_list"});
+    questions=result.questions||[];
+    list.replaceChildren();
 
-    if (!questions.length) {
-      list.textContent = "Noch keine Fragen gespeichert.";
+    if(!questions.length){
+      list.textContent="Noch keine Fragen gespeichert.";
       return;
     }
 
-    questions.forEach(question => {
-      const item = document.createElement("div");
-      item.className = "question-item";
+    questions.forEach(question=>{
+      const item=document.createElement("div");
+      item.className="question-item";
 
-      const title = document.createElement("strong");
-      title.textContent =
-        "Runde " + question.round_number +
-        " · Frage " + question.question_number;
+      const title=document.createElement("strong");
+      title.textContent=
+        "Runde "+question.round_number+
+        " · Frage "+question.question_number;
 
-      const text = document.createElement("p");
-      text.textContent = question.question_text;
+      const text=document.createElement("p");
+      text.textContent=question.question_text;
 
-      const type = document.createElement("p");
-      const types = {
-        text: "Freitextfrage",
-        single_choice: "Single Choice",
-        multiple_choice: "Multiple Choice",
-        number: "Zahlenfrage"
+      const types={
+        text:"Freitextfrage",
+        single_choice:"Single Choice",
+        multiple_choice:"Multiple Choice",
+        number:"Zahlenfrage"
       };
-      type.textContent =
-        "Typ: " + (types[question.question_type] || question.question_type);
 
-      const editButton = document.createElement("button");
-      editButton.className = "secondary";
-      editButton.textContent = "Bearbeiten";
-      editButton.onclick = () => editQuestion(question.id);
+      const type=document.createElement("p");
+      type.textContent="Typ: "+(types[question.question_type]||question.question_type);
 
-      const activateButton = document.createElement("button");
-      activateButton.textContent = "Diese Frage aktivieren";
-      activateButton.onclick = () => {
+      const editButton=document.createElement("button");
+      editButton.className="secondary";
+      editButton.textContent="Bearbeiten";
+      editButton.onclick=()=>editQuestion(question.id);
+
+      const activateButton=document.createElement("button");
+      activateButton.textContent="Diese Frage aktivieren";
+      activateButton.onclick=()=>{
         selectQuestion(question.id);
         activateQuestion();
       };
 
-      const deleteButton = document.createElement("button");
-      deleteButton.className = "danger";
-      deleteButton.textContent = "Frage löschen";
-      deleteButton.onclick = () => deleteQuestion(question.id);
+      const deleteButton=document.createElement("button");
+      deleteButton.className="danger";
+      deleteButton.textContent="Frage löschen";
+      deleteButton.onclick=()=>deleteQuestion(question.id);
 
-      item.appendChild(title);
-      item.appendChild(text);
-      item.appendChild(type);
-      item.appendChild(editButton);
-      item.appendChild(activateButton);
-      item.appendChild(deleteButton);
-
+      item.append(title,text,type,editButton,activateButton,deleteButton);
       list.appendChild(item);
     });
 
-  } catch (error) {
-    list.textContent = "Fehler: " + error.message;
+  }catch(error){
+    list.textContent="Fehler: "+error.message;
   }
 }
 
-// FRAGE AUSWÄHLEN
+function selectQuestion(id){
+  selectedQuestion=questions.find(q=>q.id===id);
+  if(!selectedQuestion)return;
 
-function selectQuestion(id) {
-  selectedQuestion = questions.find(q => q.id === id);
-  if (!selectedQuestion) return;
+  document.getElementById("roundNumber").value=selectedQuestion.round_number;
+  document.getElementById("questionNumber").value=selectedQuestion.question_number;
+  document.getElementById("questionText").value=selectedQuestion.question_text;
+  document.getElementById("questionType").value=selectedQuestion.question_type;
+  document.getElementById("options").value=(selectedQuestion.options||[]).join("\n");
+  document.getElementById("correctAnswers").value=
+    (selectedQuestion.correct_answers||[]).join("\n");
 
-  document.getElementById("roundNumber").value =
-    selectedQuestion.round_number;
-
-  document.getElementById("questionNumber").value =
-    selectedQuestion.question_number;
-
-  document.getElementById("questionText").value =
-    selectedQuestion.question_text;
-
-  document.getElementById("questionType").value =
-    selectedQuestion.question_type;
-
-  document.getElementById("options").value =
-    (selectedQuestion.options || []).join("\n");
-
-  document.getElementById("correctAnswers").value =
-    (selectedQuestion.correct_answers || []).join("\n");
-
-  document.getElementById("editingId").value = selectedQuestion.id;
-  document.getElementById("editorTitle").textContent = "Frage bearbeiten";
+  document.getElementById("editingId").value=selectedQuestion.id;
+  document.getElementById("editorTitle").textContent="Frage bearbeiten";
 
   updateQuestionFields();
 
-  document.getElementById("activateStatus").textContent =
-    "Ausgewählt: Runde " + selectedQuestion.round_number +
-    " · Frage " + selectedQuestion.question_number;
+  document.getElementById("activateStatus").textContent=
+    "Ausgewählt: Runde "+selectedQuestion.round_number+
+    " · Frage "+selectedQuestion.question_number;
 }
 
-// FRAGE BEARBEITEN
-
-function editQuestion(id) {
+function editQuestion(id){
   selectQuestion(id);
-  document.getElementById("questionSaveStatus").textContent =
+  document.getElementById("questionSaveStatus").textContent=
     "Du bearbeitest eine gespeicherte Frage.";
 }
 
-// FRAGE AKTIVIEREN
+async function activateQuestion(){
+  const status=document.getElementById("activateStatus");
 
-async function activateQuestion() {
-  const status = document.getElementById("activateStatus");
-
-  if (!selectedQuestion) {
-    status.textContent = "Bitte zuerst eine Frage auswählen.";
+  if(!selectedQuestion){
+    status.textContent="Bitte zuerst eine Frage auswählen.";
     return;
   }
 
-  status.textContent = "Frage wird aktiviert ...";
+  status.textContent="Frage wird aktiviert ...";
 
-  try {
+  try{
     await api({
-      action: "admin_update",
-      round_number: selectedQuestion.round_number,
-      question_number: selectedQuestion.question_number,
-      question_text: selectedQuestion.question_text,
-      accepting_answers: true,
-      force_new_question: true
+      action:"admin_update",
+      round_number:selectedQuestion.round_number,
+      question_number:selectedQuestion.question_number,
+      question_text:selectedQuestion.question_text,
+      accepting_answers:true,
+      force_new_question:true
     });
 
-    acceptingAnswers = true;
+    currentRound=Number(selectedQuestion.round_number);
+    currentQuestion=Number(selectedQuestion.question_number);
+
     revealedPlayerNumbers.clear();
 
+    await api({
+      action:"admin_sound_event",
+      event_type:"question",
+      round_number:currentRound,
+      question_number:currentQuestion
+    });
+
+    acceptingAnswers=true;
     updateAnswerStatus();
+
     await loadState();
     await loadAnswers();
 
-    status.textContent =
+    status.textContent=
       "Frage aktiviert. Die Antwortabgabe ist jetzt geöffnet.";
 
-  } catch (error) {
-    status.textContent = "Fehler: " + error.message;
+  }catch(error){
+    status.textContent="Fehler: "+error.message;
   }
 }
 
-// FRAGE LÖSCHEN
+async function deleteQuestion(id){
+  if(!confirm("Möchtest du diese Frage wirklich löschen?"))return;
 
-async function deleteQuestion(id) {
-  const confirmed = confirm(
-    "Möchtest du diese Frage wirklich löschen?"
-  );
-
-  if (!confirmed) return;
-
-  try {
+  try{
     await api({
-      action: "admin_question_delete",
-      id: id
+      action:"admin_question_delete",
+      id
     });
 
-    if (selectedQuestion && selectedQuestion.id === id) {
+    if(selectedQuestion&&selectedQuestion.id===id){
       resetEditor();
     }
 
     await loadQuestions();
 
-  } catch (error) {
-    alert("Fehler: " + error.message);
+  }catch(error){
+    alert("Fehler: "+error.message);
   }
 }
 
-// ANTWORTABGABE
+/* =========================================
+   ANTWORTFREIGABE
+========================================= */
 
-async function toggleAnswers() {
-  const newValue = !acceptingAnswers;
+async function toggleAnswers(){
+  const newValue=!acceptingAnswers;
 
-  try {
+  try{
     await api({
-      action: "admin_update",
-      round_number: Number(document.getElementById("roundNumber").value),
-      question_number: Number(document.getElementById("questionNumber").value),
-      question_text: document.getElementById("questionText").value,
-      accepting_answers: newValue
+      action:"admin_update",
+      round_number:Number(document.getElementById("roundNumber").value),
+      question_number:Number(document.getElementById("questionNumber").value),
+      question_text:document.getElementById("questionText").value,
+      accepting_answers:newValue
     });
 
-    acceptingAnswers = newValue;
+    acceptingAnswers=newValue;
     updateAnswerStatus();
 
-  } catch (error) {
-    alert("Fehler: " + error.message);
+  }catch(error){
+    alert("Fehler: "+error.message);
   }
 }
 
-function updateAnswerStatus() {
-  const status = document.getElementById("answerStatus");
-  const button = document.getElementById("toggleButton");
+function updateAnswerStatus(){
+  const status=document.getElementById("answerStatus");
+  const button=document.getElementById("toggleButton");
 
-  status.textContent = acceptingAnswers
-    ? "Antwortabgabe ist geöffnet."
-    : "Antwortabgabe ist geschlossen.";
+  status.textContent=acceptingAnswers
+    ?"Antwortabgabe ist geöffnet."
+    :"Antwortabgabe ist geschlossen.";
 
-  status.className = acceptingAnswers ? "open" : "closed";
+  status.className=acceptingAnswers?"open":"closed";
 
-  button.textContent = acceptingAnswers
-    ? "Antwortabgabe schließen"
-    : "Antwortabgabe öffnen";
+  button.textContent=acceptingAnswers
+    ?"Antwortabgabe schließen"
+    :"Antwortabgabe öffnen";
 }
 
-// ANTWORTEN LADEN
+/* =========================================
+   ANTWORTEN LADEN
+========================================= */
 
-async function loadAnswers() {
-  const list = document.getElementById("answersList");
+async function loadAnswers(){
+  if(answerBusy)return;
+  answerBusy=true;
 
-  try {
-    const result = await api({
-      action: "admin_answers",
-      round_number: currentRound,
-      question_number: currentQuestion
+  const list=document.getElementById("answersList");
+
+  try{
+    const result=await api({
+      action:"admin_answers",
+      round_number:currentRound,
+      question_number:currentQuestion
     });
 
-    const answers = result.answers || [];
+    const answers=result.answers||[];
 
-    // Dauerhaften Aufdeckstatus von der Show-API abrufen.
-    const showState = await api({ action: "get_show_state" });
-    const revealed = showState.revealed_answers || [];
+    const showState=await api({action:"get_show_state"});
+    const revealed=showState.revealed_answers||[];
 
-    revealedPlayerNumbers = new Set(
-      revealed.map(a => Number(a.player_number))
+    revealedPlayerNumbers=new Set(
+      revealed.map(a=>Number(a.player_number))
     );
 
-    const answerMap = new Map(
-      answers.map(a => [Number(a.player_number), a])
+    const answerMap=new Map(
+      answers.map(a=>[Number(a.player_number),a])
     );
 
-    const answeredNumbers = new Set(
-      answers.map(a => Number(a.player_number))
+    const answeredNumbers=new Set(
+      answers.map(a=>Number(a.player_number))
     );
 
-    document.getElementById("answerCount").textContent =
-      answers.length + " / 8 Antworten eingegangen";
+    document.getElementById("answerCount").textContent=
+      answers.length+" / 8 Antworten eingegangen";
 
-    const missing = Object.entries(PLAYER_NAMES)
-      .filter(([number]) => !answeredNumbers.has(Number(number)))
-      .map(([, name]) => name);
+    const missing=Object.entries(PLAYER_NAMES)
+      .filter(([number])=>!answeredNumbers.has(Number(number)))
+      .map(([,name])=>name);
 
-    document.getElementById("missingPlayers").textContent = missing.length
-      ? "Noch offen: " + missing.join(", ")
-      : "Alle 8 Kandidaten haben geantwortet.";
+    document.getElementById("missingPlayers").textContent=
+      missing.length
+        ?"Noch offen: "+missing.join(", ")
+        :"Alle 8 Kandidaten haben geantwortet.";
 
-    list.innerHTML = "";
+    list.replaceChildren();
 
-    for (let number = 1; number <= 8; number++) {
-      const answer = answerMap.get(number);
+    for(let number=1;number<=8;number++){
+      const answer=answerMap.get(number);
 
-      const item = document.createElement("div");
-      item.className = "candidate-row";
+      const item=document.createElement("div");
+      item.className="candidate-row";
 
-      const info = document.createElement("div");
+      const info=document.createElement("div");
 
-      const name = document.createElement("div");
-      name.className = "candidate-name";
-      name.textContent =
-        number + ". " + (PLAYER_NAMES[number] || ("Kandidat " + number));
+      const name=document.createElement("div");
+      name.className="candidate-name";
+      name.textContent=number+". "+PLAYER_NAMES[number];
 
-      const answerText = document.createElement("div");
-      answerText.className = "candidate-answer";
-      answerText.textContent = answer
-        ? answer.answer
-        : "Noch keine Antwort abgegeben.";
+      const answerText=document.createElement("div");
+      answerText.className="candidate-answer";
+      answerText.textContent=answer
+        ?answer.answer
+        :"Noch keine Antwort abgegeben.";
 
-      info.appendChild(name);
-      info.appendChild(answerText);
+      info.append(name,answerText);
 
-      const actions = document.createElement("div");
-      actions.className = "candidate-actions";
+      const actions=document.createElement("div");
+      actions.className="candidate-actions";
 
-      if (answer) {
-        const isRevealed = revealedPlayerNumbers.has(number);
+      if(answer){
 
-        const revealButton = document.createElement("button");
-        revealButton.className =
-          "reveal-button" + (isRevealed ? " revealed" : "");
+        const correctButton=document.createElement("button");
+        correctButton.className="answer-correct";
+        correctButton.textContent="✓ Richtig";
+        correctButton.title="Positiven Punktesound abspielen";
+        correctButton.onclick=()=>triggerAnswerSound("point",number);
 
-        revealButton.textContent = isRevealed
-          ? "Show aufgedeckt"
-          : "Show aufdecken";
+        const wrongButton=document.createElement("button");
+        wrongButton.className="answer-wrong";
+        wrongButton.textContent="✕ Falsch";
+        wrongButton.title="Buzzer für falsche Antwort abspielen";
+        wrongButton.onclick=()=>triggerAnswerSound("wrong",number);
 
-        revealButton.disabled = isRevealed;
-        revealButton.onclick = () => revealAnswer(number);
+        actions.append(correctButton,wrongButton);
+
+        const isRevealed=revealedPlayerNumbers.has(number);
+
+        const revealButton=document.createElement("button");
+        revealButton.className=
+          "reveal-button"+(isRevealed?" revealed":"");
+
+        revealButton.textContent=isRevealed
+          ?"Show aufgedeckt"
+          :"Show aufdecken";
+
+        revealButton.disabled=isRevealed;
+        revealButton.onclick=()=>revealAnswer(number);
 
         actions.appendChild(revealButton);
       }
 
-      item.appendChild(info);
-      item.appendChild(actions);
+      item.append(info,actions);
       list.appendChild(item);
     }
 
-  } catch (error) {
-    list.textContent = "Fehler: " + error.message;
+  }catch(error){
+    list.textContent="Fehler: "+error.message;
+
+  }finally{
+    answerBusy=false;
   }
 }
 
-// ANTWORT AUF SHOW AUFDECKEN
+/* =========================================
+   RICHTIG / FALSCH SOUNDS
+========================================= */
 
-async function revealAnswer(playerNumber) {
-  try {
+async function triggerAnswerSound(eventType,playerNumber){
+  try{
     await api({
-      action: "admin_reveal_answer",
-      round_number: currentRound,
-      question_number: currentQuestion,
-      player_number: playerNumber
+      action:"admin_sound_event",
+      event_type:eventType,
+      player_number:playerNumber,
+      round_number:currentRound,
+      question_number:currentQuestion
+    });
+
+  }catch(error){
+    alert("Sound konnte nicht ausgelöst werden: "+error.message);
+  }
+}
+
+/* =========================================
+   ANTWORT AUFDECKEN
+========================================= */
+
+async function revealAnswer(playerNumber){
+  try{
+    await api({
+      action:"admin_reveal_answer",
+      round_number:currentRound,
+      question_number:currentQuestion,
+      player_number:playerNumber
+    });
+
+    await api({
+      action:"admin_sound_event",
+      event_type:"reveal",
+      player_number:playerNumber,
+      round_number:currentRound,
+      question_number:currentQuestion
     });
 
     await loadAnswers();
 
-  } catch (error) {
-    alert("Antwort konnte nicht aufgedeckt werden: " + error.message);
+  }catch(error){
+    alert("Antwort konnte nicht aufgedeckt werden: "+error.message);
   }
 }
 
-// AUFGEDECKTE ANTWORT AUSBLENDEN
-
-async function hideRevealedAnswer() {
-  try {
+async function hideRevealedAnswer(){
+  try{
     await api({
-      action: "admin_hide_revealed_answer",
-      round_number: currentRound,
-      question_number: currentQuestion
+      action:"admin_hide_revealed_answer",
+      round_number:currentRound,
+      question_number:currentQuestion
     });
 
     await loadAnswers();
 
-  } catch (error) {
-    alert("Antwort konnte nicht ausgeblendet werden: " + error.message);
+  }catch(error){
+    alert("Antwort konnte nicht ausgeblendet werden: "+error.message);
   }
 }
 
-// PUNKTESTÄNDE
+/* =========================================
+   PUNKTESTÄNDE
+========================================= */
 
-async function loadScores() {
-  const list = document.getElementById("scoreList");
+async function loadScores(){
+  const list=document.getElementById("scoreList");
 
-  try {
-    const result = await api({ action: "get_show_state" });
-    const scores = result.scores || [];
+  try{
+    const result=await api({action:"get_show_state"});
+    const scores=result.scores||[];
 
-    list.innerHTML = "";
+    list.replaceChildren();
 
-    for (let number = 1; number <= 8; number++) {
-      const player = scores.find(
-        p => Number(p.player_number) === number
+    for(let number=1;number<=8;number++){
+      const player=scores.find(
+        p=>Number(p.player_number)===number
       );
 
-      const row = document.createElement("div");
-      row.className = "candidate-row";
+      const row=document.createElement("div");
+      row.className="candidate-row";
 
-      const name = document.createElement("div");
-      name.className = "candidate-name";
-      name.textContent =
-        number + ". " + (player?.player_name || PLAYER_NAMES[number]);
+      const name=document.createElement("div");
+      name.className="candidate-name";
+      name.textContent=
+        number+". "+(player?.player_name||PLAYER_NAMES[number]);
 
-      const score = document.createElement("div");
-      score.className = "score-value";
-      score.textContent = (player?.score ?? 0) + " P";
+      const score=document.createElement("div");
+      score.className="score-value";
+      score.textContent=(player?.score??0)+" P";
 
-      const actions = document.createElement("div");
-      actions.className = "score-actions";
+      const actions=document.createElement("div");
+      actions.className="score-actions";
 
-      const eliminated = !!player?.is_eliminated;
+      const eliminated=!!player?.is_eliminated;
 
-      const eliminatedToggle = document.createElement("button");
-      eliminatedToggle.className =
-        "eliminated-toggle" + (eliminated ? " active" : "");
+      const eliminatedToggle=document.createElement("button");
+      eliminatedToggle.className=
+        "eliminated-toggle"+(eliminated?" active":"");
 
-      eliminatedToggle.textContent = eliminated
-        ? "AUSGESCHIEDEN: AN"
-        : "AUSGESCHIEDEN: AUS";
+      eliminatedToggle.textContent=eliminated
+        ?"AUSGESCHIEDEN: AN"
+        :"AUSGESCHIEDEN: AUS";
 
-      eliminatedToggle.title = "Ausgeschieden-Status umschalten";
-      eliminatedToggle.onclick = () =>
-        setEliminated(number, !eliminated);
+      eliminatedToggle.onclick=()=>setEliminated(number,!eliminated);
 
-      const minus = document.createElement("button");
-      minus.className = "minus";
-      minus.textContent = "−1";
-      minus.title = "Einen Punkt abziehen";
-      minus.onclick = () => changeScore(number, -1);
+      const minus=document.createElement("button");
+      minus.className="minus";
+      minus.textContent="−1";
+      minus.onclick=()=>changeScore(number,-1);
 
-      const plus = document.createElement("button");
-      plus.className = "plus";
-      plus.textContent = "+1";
-      plus.title = "Einen Punkt vergeben";
-      plus.onclick = () => changeScore(number, 1);
+      const plus=document.createElement("button");
+      plus.className="plus";
+      plus.textContent="+1";
+      plus.onclick=()=>changeScore(number,1);
 
-      actions.appendChild(minus);
-      actions.appendChild(plus);
-      actions.appendChild(eliminatedToggle);
-
-      row.appendChild(name);
-      row.appendChild(score);
-      row.appendChild(actions);
-
+      actions.append(minus,plus,eliminatedToggle);
+      row.append(name,score,actions);
       list.appendChild(row);
     }
 
-  } catch (error) {
-    list.textContent =
-      "Punktestände konnten nicht geladen werden: " + error.message;
+  }catch(error){
+    list.textContent="Punktestände konnten nicht geladen werden: "+error.message;
   }
 }
 
-async function changeScore(playerNumber, delta) {
-  if (scoreBusy) return;
-  scoreBusy = true;
+async function changeScore(playerNumber,delta){
+  if(scoreBusy)return;
+  scoreBusy=true;
 
-  try {
+  try{
     await api({
-      action: "admin_score_update",
-      player_number: playerNumber,
-      delta: delta
+      action:"admin_score_update",
+      player_number:playerNumber,
+      delta
     });
 
     await loadScores();
 
-  } catch (error) {
-    alert("Punkte konnten nicht geändert werden: " + error.message);
-  } finally {
-    scoreBusy = false;
+  }catch(error){
+    alert("Punkte konnten nicht geändert werden: "+error.message);
+
+  }finally{
+    scoreBusy=false;
   }
 }
 
-async function setEliminated(playerNumber, isEliminated) {
-  try {
+async function setEliminated(playerNumber,isEliminated){
+  try{
     await api({
-      action: "admin_set_eliminated",
-      player_number: playerNumber,
-      is_eliminated: isEliminated
+      action:"admin_set_eliminated",
+      player_number:playerNumber,
+      is_eliminated:isEliminated
     });
 
     await loadScores();
 
-  } catch (error) {
-    alert("Kandidatenstatus konnte nicht geändert werden: " + error.message);
+  }catch(error){
+    alert("Kandidatenstatus konnte nicht geändert werden: "+error.message);
   }
 }
 
-// AUTOMATISCHE AKTUALISIERUNG
+/* =========================================
+   AUTOMATISCHE AKTUALISIERUNG
+========================================= */
 
-async function refreshLiveData() {
-  if (!adminToken) return;
+async function refreshLiveData(){
+  if(!adminToken)return;
 
-  try {
+  try{
     await loadState(false);
     await loadAnswers();
     await loadScores();
-  } catch (error) {
-    console.error("Automatische Aktualisierung:", error);
+
+  }catch(error){
+    console.error("Automatische Aktualisierung:",error);
   }
 }
 
-function startPolling() {
-  if (pollTimer) clearInterval(pollTimer);
-  pollTimer = setInterval(refreshLiveData, 2000);
+function startPolling(){
+  if(pollTimer)clearInterval(pollTimer);
+  pollTimer=setInterval(refreshLiveData,2000);
 }
 
-// GEWINNSTUFEN
+/* =========================================
+   GEWINNSTUFEN
+========================================= */
 
-async function loadPrizeTiers() {
-  const box = document.getElementById("prizeTierList");
-  if (!box) return;
+async function loadPrizeTiers(){
+  const box=document.getElementById("prizeTierList");
+  if(!box)return;
 
-  try {
-    const result = await api({ action: "admin_prize_tiers_list" });
-    const tiers = result.tiers || [];
-    box.innerHTML = "";
+  try{
+    const result=await api({action:"admin_prize_tiers_list"});
+    const tiers=result.tiers||[];
 
-    if (!tiers.length) {
-      box.textContent = "Noch keine Gewinnstufen angelegt.";
+    box.replaceChildren();
+
+    if(!tiers.length){
+      box.textContent="Noch keine Gewinnstufen angelegt.";
       return;
     }
 
-    tiers.forEach(tier => {
-      const row = document.createElement("div");
-      row.className = "question-item";
+    tiers.forEach(tier=>{
+      const row=document.createElement("div");
+      row.className="question-item";
 
-      const info = document.createElement("span");
-      info.textContent =
-        `Stufe ${tier.tier_number}: ${tier.tier_name} · nach ${tier.rounds_after_previous} weiteren Runden · ${tier.is_active ? "aktiv" : "inaktiv"}`;
+      const info=document.createElement("span");
+      info.textContent=
+        "Stufe "+tier.tier_number+": "+tier.tier_name+
+        " · nach "+tier.rounds_after_previous+
+        " weiteren Runden · "+(tier.is_active?"aktiv":"inaktiv");
 
-      const edit = document.createElement("button");
-      edit.className = "secondary";
-      edit.textContent = "Bearbeiten";
-      edit.onclick = () => {
-        document.getElementById("prizeTierNumber").value = tier.tier_number;
-        document.getElementById("prizeTierName").value = tier.tier_name;
-        document.getElementById("prizeTierRounds").value =
-          tier.rounds_after_previous;
-        document.getElementById("prizeTierActive").checked = !!tier.is_active;
+      const edit=document.createElement("button");
+      edit.className="secondary";
+      edit.textContent="Bearbeiten";
+
+      edit.onclick=()=>{
+        document.getElementById("prizeTierNumber").value=tier.tier_number;
+        document.getElementById("prizeTierName").value=tier.tier_name;
+        document.getElementById("prizeTierRounds").value=tier.rounds_after_previous;
+        document.getElementById("prizeTierActive").checked=!!tier.is_active;
       };
 
-      row.append(info, edit);
+      row.append(info,edit);
 
-      if (Number(tier.tier_number) > 1) {
-        const del = document.createElement("button");
-        del.className = "danger";
-        del.textContent = "Löschen";
-        del.onclick = () => deletePrizeTier(tier.tier_number);
+      if(Number(tier.tier_number)>1){
+        const del=document.createElement("button");
+        del.className="danger";
+        del.textContent="Löschen";
+        del.onclick=()=>deletePrizeTier(tier.tier_number);
         row.appendChild(del);
       }
 
       box.appendChild(row);
     });
 
-  } catch (error) {
-    box.textContent = "Fehler beim Laden: " + error.message;
+  }catch(error){
+    box.textContent="Fehler beim Laden: "+error.message;
   }
 }
 
-async function savePrizeTier() {
-  const status = document.getElementById("prizeTierStatus");
-  const tierNumber = Number(
-    document.getElementById("prizeTierNumber").value
-  );
-  const tierName = document.getElementById("prizeTierName").value.trim();
-  const rounds = Number(
-    document.getElementById("prizeTierRounds").value
-  );
+async function savePrizeTier(){
+  const status=document.getElementById("prizeTierStatus");
 
-  if (!tierName) {
-    status.textContent = "Bitte einen Namen eingeben.";
+  const tierNumber=Number(document.getElementById("prizeTierNumber").value);
+  const tierName=document.getElementById("prizeTierName").value.trim();
+  const rounds=Number(document.getElementById("prizeTierRounds").value);
+
+  if(!Number.isInteger(tierNumber)||tierNumber<1||!tierName||
+     !Number.isInteger(rounds)||rounds<0){
+    status.textContent="Bitte gültige Stufendaten eingeben.";
     return;
   }
 
-  status.textContent = "Stufe wird gespeichert ...";
+  status.textContent="Stufe wird gespeichert ...";
 
-  try {
+  try{
     await api({
-      action: "admin_prize_tier_save",
-      tier_number: tierNumber,
-      tier_name: tierName,
-      rounds_after_previous: rounds,
-      is_active: document.getElementById("prizeTierActive").checked
+      action:"admin_prize_tier_save",
+      tier_number:tierNumber,
+      tier_name:tierName,
+      rounds_after_previous:rounds,
+      is_active:document.getElementById("prizeTierActive").checked
     });
 
-    status.textContent = "Gewinnstufe gespeichert.";
+    status.textContent="Gewinnstufe gespeichert.";
     await loadPrizeTiers();
 
-  } catch (error) {
-    status.textContent = "Fehler: " + error.message;
+  }catch(error){
+    status.textContent="Fehler: "+error.message;
   }
 }
 
-async function deletePrizeTier(tierNumber) {
-  if (!confirm(`Stufe ${tierNumber} wirklich löschen?`)) return;
+async function deletePrizeTier(tierNumber){
+  if(!confirm("Stufe "+tierNumber+" wirklich löschen?"))return;
 
-  try {
+  try{
     await api({
-      action: "admin_prize_tier_delete",
-      tier_number: tierNumber
+      action:"admin_prize_tier_delete",
+      tier_number:tierNumber
     });
 
-    document.getElementById("prizeTierStatus").textContent =
-      "Stufe gelöscht.";
-
+    document.getElementById("prizeTierStatus").textContent="Stufe gelöscht.";
     await loadPrizeTiers();
 
-  } catch (error) {
-    document.getElementById("prizeTierStatus").textContent =
-      "Fehler: " + error.message;
+  }catch(error){
+    document.getElementById("prizeTierStatus").textContent=
+      "Fehler: "+error.message;
   }
 }
 
-function resetPrizeTierForm() {
-  document.getElementById("prizeTierNumber").value = 2;
-  document.getElementById("prizeTierName").value = "";
-  document.getElementById("prizeTierRounds").value = 2;
-  document.getElementById("prizeTierActive").checked = true;
-  document.getElementById("prizeTierStatus").textContent = "";
+function resetPrizeTierForm(){
+  document.getElementById("prizeTierNumber").value=2;
+  document.getElementById("prizeTierName").value="";
+  document.getElementById("prizeTierRounds").value=2;
+  document.getElementById("prizeTierActive").checked=true;
+  document.getElementById("prizeTierStatus").textContent="";
 }
 
-// ABMELDEN
+/* =========================================
+   ABMELDEN
+========================================= */
 
-async function logout() {
-  if (pollTimer) {
+async function logout(){
+  if(pollTimer){
     clearInterval(pollTimer);
-    pollTimer = null;
+    pollTimer=null;
   }
 
   await supabaseClient.auth.signOut();
 
-  adminToken = null;
-  acceptingAnswers = false;
-  questions = [];
-  selectedQuestion = null;
+  adminToken=null;
+  acceptingAnswers=false;
+  questions=[];
+  selectedQuestion=null;
   revealedPlayerNumbers.clear();
 
   document.getElementById("adminArea").classList.add("hidden");
   document.getElementById("loginCard").classList.remove("hidden");
-  document.getElementById("password").value = "";
-  document.getElementById("loginStatus").textContent = "";
+  document.getElementById("password").value="";
+  document.getElementById("loginStatus").textContent="";
 }
 </script>
+
 </body>
 </html>
