@@ -483,6 +483,7 @@
       <h2>Antworten freigeben</h2>
       <div id="revealStatus" class="status">Status wird geladen ...</div>
       <button onclick="openAnswers()">Antwortabgabe öffnen</button>
+      <button class="danger" onclick="closeAnswers()">Antwortabgabe schließen</button>
       <button class="secondary" onclick="hideRevealedAnswers()">Aufgedeckte Antwort auf der Show ausblenden</button>
     </section>
 
@@ -890,6 +891,26 @@ async function openAnswers() {
       question_number: currentState.question_number,
       question_text: currentState.question_text,
       accepting_answers: true
+    });
+
+    await loadState();
+    await loadAnswers();
+
+  } catch (error) {
+    document.getElementById("revealStatus").textContent = error.message;
+  }
+}
+
+/* NEU: Antwortabgabe schließen */
+async function closeAnswers() {
+  if (!currentState) return;
+
+  try {
+    await api("admin_update", {
+      round_number: currentState.round_number,
+      question_number: currentState.question_number,
+      question_text: currentState.question_text,
+      accepting_answers: false
     });
 
     await loadState();
