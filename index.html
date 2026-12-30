@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="de">
 <head>
@@ -8,9 +7,7 @@
   <title>The Last Quiz of the Year 2026</title>
 
   <style>
-    * {
-      box-sizing: border-box;
-    }
+    * { box-sizing: border-box; }
 
     :root {
       --gold: #d8b45b;
@@ -317,10 +314,46 @@
     }
 
     .answer-hint {
-      color: #aeb8ca;
-      font-size: 12px;
-      line-height: 1.5;
+      color: #aaa;
+      font-size: 13px;
       margin-top: 15px;
+    }
+
+    .buzzer-button {
+      display: block;
+      width: 100%;
+      min-height: 104px;
+      margin: 18px 0 12px;
+      border: 3px solid #f0d27a;
+      border-radius: 18px;
+      background: linear-gradient(180deg, #c83a35, #8e171c);
+      color: #fff;
+      font-size: 30px;
+      font-weight: 900;
+      letter-spacing: 2px;
+      box-shadow: 0 7px 0 #551014, 0 12px 24px rgba(0,0,0,.35);
+      text-transform: uppercase;
+      touch-action: manipulation;
+    }
+
+    .buzzer-button:active:not(:disabled) {
+      transform: translateY(5px);
+      box-shadow: 0 2px 0 #551014, 0 5px 12px rgba(0,0,0,.3);
+    }
+
+    .buzzer-button:disabled {
+      opacity: .58;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    .buzzer-button.hidden { display: none; }
+
+    .buzzer-feedback {
+      text-align: center;
+      color: #f0d27a;
+      font-weight: bold;
+      margin: 8px 0 16px;
     }
 
     #message,
@@ -340,9 +373,7 @@
       margin-top: 16px;
     }
 
-    .hidden {
-      display: none;
-    }
+    .hidden { display: none; }
 
     .footer {
       color: rgba(207,190,147,.55);
@@ -368,33 +399,13 @@
         align-items: flex-start;
       }
 
-      main {
-        margin-top: 20px;
-      }
-
-      .brand {
-        margin-bottom: 23px;
-      }
-
-      .brand-top {
-        letter-spacing: 4px;
-      }
-
-      .subtitle {
-        letter-spacing: 3px;
-      }
-
-      .card {
-        padding: 22px 17px;
-      }
-
-      .card h2 {
-        font-size: 19px;
-      }
-
-      .question {
-        font-size: 22px;
-      }
+      main { margin-top: 20px; }
+      .brand { margin-bottom: 23px; }
+      .brand-top { letter-spacing: 4px; }
+      .subtitle { letter-spacing: 3px; }
+      .card { padding: 22px 17px; }
+      .card h2 { font-size: 19px; }
+      .question { font-size: 22px; }
     }
   </style>
 </head>
@@ -447,6 +458,11 @@
     <div id="answerArea">
       <div id="answerInput"></div>
 
+      <button id="buzzerButton" class="buzzer-button hidden" onclick="pressBuzzer()" disabled>
+        BUZZER!
+      </button>
+      <p id="buzzerFeedback" class="buzzer-feedback"></p>
+
       <button id="submitButton" onclick="submitAnswer()">
         Antwort abgeben
       </button>
@@ -477,6 +493,9 @@ let currentQuestion = null;
 let currentQuestionType = null;
 let currentOptions = [];
 let alreadySubmitted = false;
+let buzzerEnabled = false;
+let alreadyBuzzed = false;
+let buzzerBusy = false;
 
 async function api(data) {
   const response = await fetch(API_URL, {
@@ -547,7 +566,7 @@ function createAnswerControl(type, options) {
   if (type === "single_choice" || type === "multiple_choice") {
     const multiple = type === "multiple_choice";
 
-    options.forEach((option, index) => {
+    options.forEach(option => {
       const label = document.createElement("label");
       label.className = "choice-option";
 
@@ -630,10 +649,10 @@ async function refreshQuestion() {
       currentRound = newRound;
       currentQuestion = newQuestion;
       alreadySubmitted = false;
+      alreadyBuzzed = false;
 
       document.getElementById("quizMessage").textContent = "";
       createAnswerControl(newType, newOptions);
-
     } else if (
       newType !== currentQuestionType ||
       JSON.stringify(newOptions) !== JSON.stringify(currentOptions)
@@ -651,6 +670,29 @@ async function refreshQuestion() {
       result.question_text || "Die nächste Frage kommt gleich!";
 
     const accepting = !!result.accepting_answers;
+    buzzerEnabled = !!result.buzzer_enabled;
+    alreadyBuzzed = !!result.buzzer_pressed;
+
+    const buzzerButton = document.getElementById("buzzerButton");
+    const buzzerFeedback = document.getElementById("buzzerFeedback");
+
+    buzzerButton.classList.toggle("hidden", !buzzerEnabled);
+
+    buzzerButton.disabled =
+      !buzzerEnabled || !accepting || alreadyBuzzed || buzzerBusy;
+
+    if (!buzzerEnabled) {
+      buzzerFeedback.textContent = "";
+    } else if (alreadyBuzzed) {
+      buzzerFeedback.textContent =
+        "Du hast auf Platz " + (result.buzzer_position || "?") + " gebuzzert.";
+      buzzerButton.textContent = "GEBUZZERT";
+    } else {
+      buzzerButton.textContent = "BUZZER!";
+      buzzerFeedback.textContent = accepting
+        ? "Drücke, sobald du die Antwort weißt."
+        : "Der Buzzer ist noch nicht freigegeben.";
+    }
 
     setAnswerDisabled(!accepting || alreadySubmitted);
 
@@ -667,15 +709,46 @@ async function refreshQuestion() {
   }
 }
 
+async function pressBuzzer() {
+  const button = document.getElementById("buzzerButton");
+  const feedback = document.getElementById("buzzerFeedback");
+
+  if (!playerToken || !buzzerEnabled || alreadyBuzzed || buzzerBusy) return;
+
+  buzzerBusy = true;
+  button.disabled = true;
+  feedback.textContent = "Buzzer wird registriert ...";
+
+  try {
+    const result = await api({
+      action: "player_buzz",
+      token: playerToken
+    });
+
+    alreadyBuzzed = true;
+    button.textContent = "GEBUZZERT";
+
+    feedback.textContent = result.already_pressed
+      ? "Du hast bereits auf Platz " + (result.position || "?") + " gebuzzert."
+      : "Du bist auf Platz " + result.position + "!";
+
+  } catch (error) {
+    feedback.textContent = "Buzzer nicht registriert: " + error.message;
+    button.disabled = false;
+
+  } finally {
+    buzzerBusy = false;
+    if (alreadyBuzzed) button.disabled = true;
+  }
+}
+
 function getAnswer() {
   if (
     currentQuestionType === "single_choice" ||
     currentQuestionType === "multiple_choice"
   ) {
     const selected = Array.from(
-      document.querySelectorAll(
-        '#answerInput input:checked'
-      )
+      document.querySelectorAll("#answerInput input:checked")
     ).map(input => input.value);
 
     if (selected.length === 0) {
@@ -735,9 +808,7 @@ async function submitAnswer() {
     message.textContent = "Fehler: " + error.message;
 
     const accepting =
-      document.getElementById("answerStatus").textContent.includes(
-        "geöffnet"
-      );
+      document.getElementById("answerStatus").textContent.includes("geöffnet");
 
     button.disabled = !accepting;
   }
