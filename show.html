@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="de">
 <head>
@@ -107,31 +106,6 @@ body{
  letter-spacing:4px;
  text-transform:uppercase;
  margin-bottom:14px;
-}
-
-.question-image{
- display:none;
- flex:0 1 auto;
- max-width:100%;
- max-height:32vh;
- width:auto;
- height:auto;
- object-fit:contain;
- border-radius:10px;
- margin:0 auto 16px;
-}
-
-.question-card.has-image{
- max-height:65%;
- padding:clamp(12px,1.8vw,26px);
-}
-
-.question-card.has-image .question-image{
- display:block;
-}
-
-.question-card.has-image .question-text{
- font-size:clamp(18px,2vw,32px);
 }
 
 .question-text{
@@ -258,11 +232,8 @@ body{
  .brand-title{font-size:22px}
  .content{justify-content:center;gap:1vh}
  .question-card{padding:12px;max-height:40%}
- .question-card.has-image{max-height:55%}
- .question-image{max-height:24vh;margin-bottom:9px}
  .question-label{margin-bottom:8px}
  .question-text{font-size:clamp(18px,5vw,30px)}
- .question-card.has-image .question-text{font-size:clamp(16px,4vw,24px)}
  .reveals.count-2{grid-template-columns:1fr;grid-template-rows:repeat(2,minmax(0,1fr))}
  .reveals.count-3,.reveals.count-4,
  .reveals.count-5,.reveals.count-6,
@@ -286,13 +257,37 @@ body{
  <main class="content">
   <section class="question-card" id="questionCard">
    <div class="question-label" id="questionLabel">RUNDE 1 · FRAGE 1</div>
-   <img class="question-image" id="questionImage" alt="Bild zur Quizfrage">
    <div class="question-text" id="questionText">Willkommen zu The Last Quiz of the Year!</div>
   </section>
   <section class="reveals" id="reveals"></section>
  </main>
  <footer class="footer">THE LAST QUIZ OF THE YEAR · 2026</footer>
 </div>
+
+<div id="prizeTierSlide" class="prize-tier-slide" aria-live="polite">
+ <div id="prizeTierSlideText"></div>
+</div>
+
+<style>
+.prize-tier-slide{
+ position:fixed;
+ inset:0;
+ z-index:9999;
+ display:none;
+ align-items:center;
+ justify-content:center;
+ text-align:center;
+ background:radial-gradient(ellipse at center,#17345b 0%,#071426 68%,#030914 100%);
+ color:#e8c66b;
+ font-size:clamp(44px,9vw,120px);
+ font-weight:900;
+ letter-spacing:.08em;
+ text-transform:uppercase;
+ padding:4vw;
+ box-sizing:border-box
+}
+.prize-tier-slide.visible{display:flex}
+</style>
 
 <script>
 const SUPABASE_URL="https://azdrffoiayeamfqcukju.supabase.co";
@@ -301,6 +296,8 @@ const API_URL=SUPABASE_URL+"/functions/v1/quiz-api";
 
 let lastQuestionKey="";
 let lastRevealKey="";
+let lastPrizeTierTimestamp=null;
+let prizeTierTimer=null;
 
 const PLAYER_NAMES={
  1:"Franziska",2:"Sebastian",3:"Nils",4:"Emma",
@@ -325,6 +322,7 @@ async function loadShowState(){
    throw new Error(data.error||"Showstatus konnte nicht geladen werden.");
   }
 
+  renderPrizeTier(data);
   renderQuestion(data);
   renderScores(data.scores||[]);
   renderReveals(data);
@@ -334,25 +332,50 @@ async function loadShowState(){
  }
 }
 
+function renderPrizeTier(data){
+ const stamp=data.prize_tier_changed_at||null;
+ if(!stamp){lastPrizeTierTimestamp=null;return;}
+
+ if(lastPrizeTierTimestamp===null){
+  lastPrizeTierTimestamp=stamp;
+  const age=Date.now()-new Date(stamp).getTime();
+  if(!Number.isFinite(age)||age<0||age>15000)return;
+ }else if(stamp===lastPrizeTierTimestamp){
+  return;
+ }else{
+  lastPrizeTierTimestamp=stamp;
+ }
+
+ lastPrizeTierTimestamp=stamp;
+
+ const slide=document.getElementById("prizeTierSlide");
+ const label=document.getElementById("prizeTierSlideText");
+
+ label.textContent=data.prize_tier_announcement||
+  ("Stufe "+(data.current_prize_tier||2));
+
+ slide.classList.add("visible");
+ clearTimeout(prizeTierTimer);
+
+ prizeTierTimer=setTimeout(
+  ()=>slide.classList.remove("visible"),
+  5000
+ );
+}
+
 /* FRAGE AUTOMATISCH AN DEN VERFÜGBAREN PLATZ ANPASSEN */
 
 function fitQuestionText(){
  const card=document.getElementById("questionCard");
  const label=document.getElementById("questionLabel");
  const text=document.getElementById("questionText");
- const image=document.getElementById("questionImage");
 
  if(!card||!label||!text)return;
 
  const availableWidth=text.clientWidth;
- const imageHeight=image&&image.style.display!=="none"
-  ?image.offsetHeight+parseFloat(getComputedStyle(image).marginBottom||0)
-  :0;
-
  const availableHeight=card.clientHeight-
   label.offsetHeight-
   parseFloat(getComputedStyle(label).marginBottom||0)-
-  imageHeight-
   10;
 
  if(availableWidth<=0||availableHeight<=0)return;
@@ -369,21 +392,20 @@ function fitQuestionText(){
  else if(length<=200)fontSize=27;
  else fontSize=23;
 
- if(card.classList.contains("has-image")){
-  fontSize=Math.min(fontSize,32);
- }
+ const widthBasedMax=Math.max(
+  18,
+  Math.min(fontSize,availableWidth*.055)
+ );
 
- const widthBasedMax=Math.max(18,Math.min(fontSize,availableWidth*.055));
  fontSize=widthBasedMax;
-
  text.style.fontSize=fontSize+"px";
 
  let attempts=0;
 
  while(
-  (text.scrollHeight>availableHeight+1 ||
-   text.scrollWidth>availableWidth+1) &&
-  fontSize>12 &&
+  (text.scrollHeight>availableHeight+1||
+   text.scrollWidth>availableWidth+1)&&
+  fontSize>12&&
   attempts<100
  ){
   fontSize-=1;
@@ -414,38 +436,18 @@ function renderQuestion(data){
  document.getElementById("questionText").textContent=
   data.question_text||"Die nächste Frage kommt gleich!";
 
- const card=document.getElementById("questionCard");
- const image=document.getElementById("questionImage");
-
- if(data.image_url){
-  image.onload=scheduleQuestionFit;
-  image.onerror=()=>{
-   image.removeAttribute("src");
-   image.style.display="none";
-   card.classList.remove("has-image");
-   scheduleQuestionFit();
-  };
-  image.src=data.image_url;
-  image.style.display="block";
-  card.classList.add("has-image");
- }else{
-  image.removeAttribute("src");
-  image.style.display="none";
-  card.classList.remove("has-image");
- }
-
  if(lastQuestionKey&&lastQuestionKey!==questionKey){
   document.getElementById("reveals").innerHTML="";
   lastRevealKey="";
  }
 
  lastQuestionKey=questionKey;
-
  scheduleQuestionFit();
 }
 
 function renderScores(scores){
  const list=document.getElementById("scoreList");
+
  const sorted=[...scores].sort(
   (a,b)=>Number(b.score)-Number(a.score)
  );
@@ -454,7 +456,8 @@ function renderScores(scores){
 
  sorted.forEach((player,index)=>{
   const row=document.createElement("div");
-  row.className="score-row"+(player.is_eliminated?" eliminated":"");
+  row.className="score-row"+
+   (player.is_eliminated?" eliminated":"");
 
   const rank=document.createElement("span");
   rank.className="score-rank";
