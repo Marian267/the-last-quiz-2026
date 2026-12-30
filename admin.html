@@ -176,6 +176,15 @@
 
     .hide-reveal { background: #333; color: white; }
 
+    .image-preview {
+      max-width: 100%;
+      max-height: 250px;
+      border-radius: 10px;
+      object-fit: contain;
+      display: block;
+      margin-top: 8px;
+    }
+
     @media(max-width: 600px) {
       .candidate-row { grid-template-columns: 1fr; }
       .candidate-actions { justify-content: flex-start; }
@@ -244,6 +253,34 @@
         <textarea id="questionText"
           placeholder="Hier die Frage eingeben ..."></textarea>
       </label>
+
+      <label>
+        Bild zur Frage (optional)
+        <input
+          type="file"
+          id="questionImage"
+          accept="image/*"
+          onchange="previewQuestionImage()"
+        >
+      </label>
+
+      <div id="imagePreviewContainer" style="display:none; margin:12px 0;">
+        <p class="small">Bildvorschau:</p>
+        <img
+          id="imagePreview"
+          class="image-preview"
+          alt="Bildvorschau"
+        >
+        <button
+          type="button"
+          class="secondary"
+          onclick="removeQuestionImage()"
+        >
+          Bild entfernen
+        </button>
+      </div>
+
+      <input type="hidden" id="questionImageUrl">
 
       <label>
         Fragetyp
@@ -477,6 +514,77 @@ async function loadState(syncEditor = true) {
     " · Frage " + state.question_number;
 }
 
+// BILDER FÜR QUIZFRAGEN
+
+function previewQuestionImage() {
+  const fileInput = document.getElementById("questionImage");
+  const file = fileInput.files && fileInput.files[0];
+
+  if (!file) return;
+
+  if (!file.type.startsWith("image/")) {
+    alert("Bitte eine Bilddatei auswählen.");
+    fileInput.value = "";
+    return;
+  }
+
+  const previewUrl = URL.createObjectURL(file);
+
+  document.getElementById("imagePreview").src = previewUrl;
+  document.getElementById("imagePreviewContainer").style.display = "block";
+}
+
+function removeQuestionImage() {
+  document.getElementById("questionImage").value = "";
+  document.getElementById("questionImageUrl").value = "";
+  document.getElementById("imagePreview").src = "";
+  document.getElementById("imagePreviewContainer").style.display = "none";
+}
+
+async function uploadQuestionImage() {
+  const fileInput = document.getElementById("questionImage");
+  const file = fileInput.files && fileInput.files[0];
+
+  // Wenn kein neues Bild ausgewählt wurde,
+  // bleibt die bisherige Bildadresse erhalten.
+  if (!file) {
+    return document.getElementById("questionImageUrl").value || null;
+  }
+
+  if (!file.type.startsWith("image/")) {
+    throw new Error("Bitte eine gültige Bilddatei auswählen.");
+  }
+
+  const extension = (file.name.split(".").pop() || "jpg")
+    .toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
+
+  const fileName =
+    Date.now() + "-" +
+    Math.random().toString(36).substring(2, 10) +
+    "." + extension;
+
+  const filePath = "fragen/" + fileName;
+
+  const { data, error } = await supabaseClient
+    .storage
+    .from("quiz-images")
+    .upload(filePath, file, {
+      cacheControl: "3600",
+      upsert: false
+    });
+
+  if (error) {
+    throw new Error("Bild-Upload fehlgeschlagen: " + error.message);
+  }
+
+  const { data: publicData } = supabaseClient
+    .storage
+    .from("quiz-images")
+    .getPublicUrl(data.path);
+
+  return publicData.publicUrl;
+}
+
 // FRAGENTYP-FELDER
 
 function updateQuestionFields() {
@@ -502,6 +610,11 @@ function resetEditor() {
   document.getElementById("options").value = "";
   document.getElementById("correctAnswers").value = "";
   document.getElementById("questionSaveStatus").textContent = "";
+
+  document.getElementById("questionImage").value = "";
+  document.getElementById("questionImageUrl").value = "";
+  document.getElementById("imagePreview").src = "";
+  document.getElementById("imagePreviewContainer").style.display = "none";
 
   updateQuestionFields();
 }
@@ -560,13 +673,23 @@ async function saveQuestion() {
     return;
   }
 
+  let imageUrl;
+
+  try {
+    imageUrl = await uploadQuestionImage();
+  } catch (error) {
+    status.textContent = error.message;
+    return;
+  }
+
   const data = {
     round_number: round,
     question_number: number,
     question_text: questionText,
     question_type: type,
     options: options,
-    correct_answers: correctAnswers
+    correct_answers: correctAnswers,
+    image_url: imageUrl
   };
 
   try {
@@ -627,8 +750,15 @@ async function loadQuestions() {
         multiple_choice: "Multiple Choice",
         number: "Zahlenfrage"
       };
+
       type.textContent =
         "Typ: " + (types[question.question_type] || question.question_type);
+
+      if (question.image_url) {
+        const imageNote = document.createElement("p");
+        imageNote.textContent = "Bild vorhanden";
+        item.appendChild(imageNote);
+      }
 
       const editButton = document.createElement("button");
       editButton.className = "secondary";
@@ -677,6 +807,20 @@ function selectQuestion(id) {
   document.getElementById("questionText").value =
     selectedQuestion.question_text;
 
+  document.getElementById("questionImage").value = "";
+  document.getElementById("questionImageUrl").value =
+    selectedQuestion.image_url || "";
+
+  if (selectedQuestion.image_url) {
+    document.getElementById("imagePreview").src =
+      selectedQuestion.image_url;
+
+    document.getElementById("imagePreviewContainer").style.display = "block";
+  } else {
+    document.getElementById("imagePreview").src = "";
+    document.getElementById("imagePreviewContainer").style.display = "none";
+  }
+
   document.getElementById("questionType").value =
     selectedQuestion.question_type;
 
@@ -722,6 +866,7 @@ async function activateQuestion() {
       round_number: selectedQuestion.round_number,
       question_number: selectedQuestion.question_number,
       question_text: selectedQuestion.question_text,
+      image_url: selectedQuestion.image_url || null,
       accepting_answers: true,
       force_new_question: true
     });
