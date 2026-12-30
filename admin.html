@@ -116,6 +116,9 @@
       justify-content: flex-end;
     }
 
+    .candidate-actions .answer-correct { background: #236b3b; color: white; }
+    .candidate-actions .answer-wrong { background: #8c2929; color: white; }
+
     .candidate-actions button,
     .score-actions button {
       width: auto;
@@ -343,8 +346,8 @@
     <section class="card">
       <h2>Gewinnstufen</h2>
       <p class="small">
-        Stufe 1 startet automatisch. Bei jeder neuen Runde wird geprüft,
-        ob die nächste Stufe erreicht ist. Die Stufenfolie erscheint dann auf dem Beamer.
+        Gewinnstufen werden nicht automatisch eingeblendet. Du kannst jede gespeicherte
+        Stufe jederzeit per Klick auf dem Beamer anzeigen.
       </p>
 
       <div class="grid">
@@ -856,12 +859,14 @@ async function activateQuestion(id) {
       round_number: q.round_number,
       question_number: q.question_number,
       question_text: isAnnouncement ? q.slide_title : q.question_text,
-      accepting_answers: false,
+      accepting_answers: !isAnnouncement,
       force_new_question: true
     });
 
     document.getElementById("activateStatus").textContent =
-      "Frage aktiviert. Die Antwortabgabe ist geschlossen.";
+      isAnnouncement
+        ? "Titelfolie aktiviert. Die Antwortabgabe ist geschlossen."
+        : "Frage aktiviert. Die Antwortabgabe ist geöffnet.";
 
     await loadState();
     await loadAnswers();
@@ -948,6 +953,12 @@ async function loadAnswers() {
               <button onclick="revealAnswer(${answer.player_number})">
                 Aufdecken
               </button>
+              <button class="answer-correct" onclick="triggerAnswerSound('point', ${answer.player_number})">
+                ✓ Richtig
+              </button>
+              <button class="answer-wrong" onclick="triggerAnswerSound('wrong', ${answer.player_number})">
+                ✕ Falsch
+              </button>
             </div>
           </div>
         `).join("");
@@ -1015,6 +1026,19 @@ function renderBuzzerOrder(buzzers) {
       </div>
     `;
   }).join("");
+}
+
+async function triggerAnswerSound(eventType, playerNumber) {
+  try {
+    await api("admin_sound_event", {
+      event_type: eventType,
+      player_number: playerNumber,
+      round_number: currentState.round_number,
+      question_number: currentState.question_number
+    });
+  } catch (error) {
+    alert("Sound konnte nicht ausgelöst werden: " + error.message);
+  }
 }
 
 async function revealAnswer(playerNumber) {
@@ -1110,6 +1134,9 @@ async function loadPrizeTiers() {
             ${tier.rounds_after_previous} weitere Runden ·
             ${tier.is_active ? "Aktiv" : "Inaktiv"}
           </div>
+          <button onclick="showPrizeTier(${tier.tier_number})">
+            Auf dem Beamer einblenden
+          </button>
           <button class="secondary" onclick="editPrizeTier(${tier.tier_number})">
             Bearbeiten
           </button>
@@ -1139,6 +1166,18 @@ async function savePrizeTier() {
     document.getElementById("tierStatus").textContent =
       "Gewinnstufe gespeichert.";
     await loadPrizeTiers();
+  } catch (error) {
+    document.getElementById("tierStatus").textContent = error.message;
+  }
+}
+
+async function showPrizeTier(tierNumber) {
+  try {
+    const result = await api("admin_prize_tier_show", {
+      tier_number: tierNumber
+    });
+    document.getElementById("tierStatus").textContent =
+      `Gewinnstufe ${tierNumber} wird auf dem Beamer eingeblendet.`;
   } catch (error) {
     document.getElementById("tierStatus").textContent = error.message;
   }
