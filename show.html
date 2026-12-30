@@ -263,29 +263,12 @@ body{
  </main>
  <footer class="footer">THE LAST QUIZ OF THE YEAR · 2026</footer>
 </div>
-
-<div id="prizeTierSlide" class="prize-tier-slide" aria-live="polite">
- <div id="prizeTierSlideText"></div>
-</div>
+<div id="prizeTierSlide" class="prize-tier-slide" aria-live="polite"><div id="prizeTierSlideText"></div></div>
+<div id="gameIntroSlide" class="prize-tier-slide"><div><div style="font-size:clamp(18px,2vw,32px);letter-spacing:.25em;margin-bottom:22px">DAS NÄCHSTE SPIEL</div><div id="gameIntroTitle"></div></div></div>
+<button id="startShowButton" onclick="startShowAudio()" style="position:fixed;right:18px;bottom:18px;z-index:10000;padding:12px 20px;border:1px solid #e7c66d;border-radius:10px;background:#111d31;color:#f5d77e;font-weight:bold;cursor:pointer">SHOW STARTEN · TON AKTIVIEREN</button>
 
 <style>
-.prize-tier-slide{
- position:fixed;
- inset:0;
- z-index:9999;
- display:none;
- align-items:center;
- justify-content:center;
- text-align:center;
- background:radial-gradient(ellipse at center,#17345b 0%,#071426 68%,#030914 100%);
- color:#e8c66b;
- font-size:clamp(44px,9vw,120px);
- font-weight:900;
- letter-spacing:.08em;
- text-transform:uppercase;
- padding:4vw;
- box-sizing:border-box
-}
+.prize-tier-slide{position:fixed;inset:0;z-index:9999;display:none;align-items:center;justify-content:center;text-align:center;background:radial-gradient(ellipse at center,#17345b 0%,#071426 68%,#030914 100%);color:#e8c66b;font-size:clamp(44px,9vw,120px);font-weight:900;letter-spacing:.08em;text-transform:uppercase;padding:4vw;box-sizing:border-box}
 .prize-tier-slide.visible{display:flex}
 </style>
 
@@ -298,6 +281,167 @@ let lastQuestionKey="";
 let lastRevealKey="";
 let lastPrizeTierTimestamp=null;
 let prizeTierTimer=null;
+let lastSoundEventId=0;
+let lastIntroStamp=null;
+let audioStarted=false;
+let introTimer=null;
+
+const AUDIO_BASE=SUPABASE_URL+"/storage/v1/object/public/quiz-audio/";
+
+const backgroundAudio=new Audio();
+backgroundAudio.loop=true;
+backgroundAudio.volume=0.16;
+
+const tensionAudio=new Audio();
+tensionAudio.loop=true;
+tensionAudio.volume=0.20;
+
+const gameAudio=new Audio();
+gameAudio.loop=true;
+gameAudio.volume=0.35;
+
+let soundMap={
+ background:"main_music.mp3",
+ tension:"background.mp3",
+ question:"",
+ reveal:"",
+ wrong:"wrong_answer.mp3",
+ point:"point_sound.mp3",
+ tier:"new_tier.mp3"
+};
+
+function audioUrl(path){
+ if(!path)return "";
+ const value=String(path);
+ return value.startsWith("http")?value:AUDIO_BASE+value.replace(/^\//,"");
+}
+
+function playEffect(type){
+ const path=soundMap[type];
+ if(!path||!audioStarted)return;
+
+ const audio=new Audio(audioUrl(path));
+ audio.volume=Math.max(0,Math.min(1,Number(soundMap[type+"_volume"]??0.8)));
+ audio.play().catch(error=>console.warn("Audioeffekt konnte nicht starten:",error));
+ audio.addEventListener("ended",()=>audio.remove(),{once:true});
+}
+
+function updateBackgroundAudio(){
+ // Nur Rundenmusik und Spannungsmusik verdrängen die normale Hintergrundmusik.
+ const priorityMusicIsPlaying=!gameAudio.paused||!tensionAudio.paused;
+
+ if(priorityMusicIsPlaying){
+  if(!backgroundAudio.paused)backgroundAudio.pause();
+  return;
+ }
+
+ if(audioStarted&&backgroundAudio.src&&backgroundAudio.paused){
+  backgroundAudio.play().catch(error=>console.warn("Hintergrundmusik konnte nicht fortgesetzt werden:",error));
+ }
+}
+
+function startShowAudio(){
+ audioStarted=true;
+
+ const button=document.getElementById("startShowButton");
+ button.textContent="TON AKTIV · SHOW LÄUFT";
+ button.disabled=true;
+
+ const bg=audioUrl(soundMap.background);
+
+ if(bg){
+  backgroundAudio.src=bg;
+  backgroundAudio.play().catch(error=>console.warn("Hintergrundmusik konnte nicht starten:",error));
+ }
+
+ if(window.latestShowData)syncAudio(window.latestShowData);
+}
+
+function stopGameMusic(){
+ if(!gameAudio.paused){
+  gameAudio.pause();
+  gameAudio.currentTime=0;
+ }
+ updateBackgroundAudio();
+}
+
+function syncAudio(data){
+ soundMap={...soundMap,...(data.sound_map||{})};
+
+ if(!audioStarted)return;
+
+ const bg=audioUrl(soundMap.background);
+
+ if(bg&&backgroundAudio.src!==bg){
+  const wasPlaying=!backgroundAudio.paused;
+  backgroundAudio.src=bg;
+  backgroundAudio.loop=true;
+
+  if(wasPlaying)backgroundAudio.play().catch(console.warn);
+ }
+
+ const tension=audioUrl(soundMap.tension);
+
+ if(data.accepting_answers&&tension){
+  if(tensionAudio.src!==tension){
+   tensionAudio.src=tension;
+   tensionAudio.loop=true;
+  }
+
+  if(tensionAudio.paused)tensionAudio.play().catch(console.warn);
+
+ }else if(!tensionAudio.paused){
+  tensionAudio.pause();
+  tensionAudio.currentTime=0;
+ }
+
+ const stamp=data.game_intro_changed_at||null;
+
+ if(data.display_mode==="game_intro"&&stamp&&stamp!==lastIntroStamp){
+  lastIntroStamp=stamp;
+
+  document.getElementById("gameIntroTitle").textContent=data.game_title||"Neues Spiel";
+  document.getElementById("gameIntroSlide").classList.add("visible");
+
+  const path=audioUrl(data.game_music_path);
+
+  if(path){
+   gameAudio.pause();
+   gameAudio.src=path;
+   gameAudio.loop=true;
+   gameAudio.volume=Math.max(0,Math.min(1,Number(data.game_music_volume??0.35)));
+   gameAudio.play().catch(console.warn);
+  }else{
+   stopGameMusic();
+  }
+
+  clearTimeout(introTimer);
+  introTimer=setTimeout(
+   ()=>document.getElementById("gameIntroSlide").classList.remove("visible"),
+   6000
+  );
+
+ }else if(data.display_mode!=="game_intro"){
+  document.getElementById("gameIntroSlide").classList.remove("visible");
+
+  // Beim Wechsel von der Spielankündigung zur Frage endet die Rundenmusik.
+  if(!gameAudio.paused){
+   gameAudio.pause();
+   gameAudio.currentTime=0;
+  }
+ }
+
+ updateBackgroundAudio();
+
+ (data.sound_events||[]).forEach(event=>{
+  const id=Number(event.id||0);
+
+  if(id<=lastSoundEventId)return;
+
+  lastSoundEventId=id;
+  playEffect(event.event_type);
+ });
+}
 
 const PLAYER_NAMES={
  1:"Franziska",2:"Sebastian",3:"Nils",4:"Emma",
@@ -313,7 +457,10 @@ async function loadShowState(){
     "apikey":SUPABASE_KEY,
     "Authorization":"Bearer "+SUPABASE_KEY
    },
-   body:JSON.stringify({action:"get_show_state"})
+   body:JSON.stringify({
+    action:"get_show_state",
+    after_sound_id:lastSoundEventId
+   })
   });
 
   const data=await response.json();
@@ -322,6 +469,9 @@ async function loadShowState(){
    throw new Error(data.error||"Showstatus konnte nicht geladen werden.");
   }
 
+  window.latestShowData=data;
+
+  syncAudio(data);
   renderPrizeTier(data);
   renderQuestion(data);
   renderScores(data.scores||[]);
@@ -334,12 +484,19 @@ async function loadShowState(){
 
 function renderPrizeTier(data){
  const stamp=data.prize_tier_changed_at||null;
- if(!stamp){lastPrizeTierTimestamp=null;return;}
+
+ if(!stamp){
+  lastPrizeTierTimestamp=null;
+  return;
+ }
 
  if(lastPrizeTierTimestamp===null){
   lastPrizeTierTimestamp=stamp;
+
   const age=Date.now()-new Date(stamp).getTime();
+
   if(!Number.isFinite(age)||age<0||age>15000)return;
+
  }else if(stamp===lastPrizeTierTimestamp){
   return;
  }else{
@@ -348,13 +505,15 @@ function renderPrizeTier(data){
 
  lastPrizeTierTimestamp=stamp;
 
+ playEffect("tier");
+
  const slide=document.getElementById("prizeTierSlide");
  const label=document.getElementById("prizeTierSlideText");
 
- label.textContent=data.prize_tier_announcement||
-  ("Stufe "+(data.current_prize_tier||2));
+ label.textContent=data.prize_tier_announcement||("Stufe "+(data.current_prize_tier||2));
 
  slide.classList.add("visible");
+
  clearTimeout(prizeTierTimer);
 
  prizeTierTimer=setTimeout(
@@ -373,6 +532,7 @@ function fitQuestionText(){
  if(!card||!label||!text)return;
 
  const availableWidth=text.clientWidth;
+
  const availableHeight=card.clientHeight-
   label.offsetHeight-
   parseFloat(getComputedStyle(label).marginBottom||0)-
@@ -392,12 +552,9 @@ function fitQuestionText(){
  else if(length<=200)fontSize=27;
  else fontSize=23;
 
- const widthBasedMax=Math.max(
-  18,
-  Math.min(fontSize,availableWidth*.055)
- );
-
+ const widthBasedMax=Math.max(18,Math.min(fontSize,availableWidth*.055));
  fontSize=widthBasedMax;
+
  text.style.fontSize=fontSize+"px";
 
  let attempts=0;
@@ -442,6 +599,7 @@ function renderQuestion(data){
  }
 
  lastQuestionKey=questionKey;
+
  scheduleQuestionFit();
 }
 
@@ -456,8 +614,8 @@ function renderScores(scores){
 
  sorted.forEach((player,index)=>{
   const row=document.createElement("div");
-  row.className="score-row"+
-   (player.is_eliminated?" eliminated":"");
+
+  row.className="score-row"+(player.is_eliminated?" eliminated":"");
 
   const rank=document.createElement("span");
   rank.className="score-rank";
@@ -495,6 +653,7 @@ function renderReveals(data){
  }
 
  container.innerHTML="";
+
  container.className="reveals"+
   (reveals.length?" count-"+reveals.length:"");
 
